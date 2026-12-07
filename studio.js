@@ -22,7 +22,8 @@ status("researchStatus","Siap. Pilih kategori untuk memulai riset.","info");
 
 // Browser-based storyboard renderer. Produces a real WebM video from animated
 // scene cards; it does not claim to generate photorealistic AI images or MP4.
-const imageCache=new Map();function awaitImageCache(src){if(!imageCache.has(src)){const img=new Image();img.src=src;imageCache.set(src,img)}return imageCache.get(src)}\nfunction renderVisualFrame(ctx,w,h,scene,index,total,t,duration){
+const imageCache=new Map();function awaitImageCache(src){if(!imageCache.has(src)){const img=new Image();img.src=src;imageCache.set(src,img)}return imageCache.get(src)}
+function renderVisualFrame(ctx,w,h,scene,index,total,t,duration){
  const style=$("visualStyle").value.toLowerCase(),p=Math.min(1,t/Math.max(.1,duration)),seed=index*37+11;
  const palettes=style.includes("realistis")?["#17212b","#52616b","#d6a76a"]:style.includes("3d")?["#101b39","#334c79","#8ed8ff"]:style.includes("anime")?["#160e35","#522d75","#ffb5df"]:style.includes("horor")?["#080b12","#252638","#bd6b85"]:style.includes("dokumenter")?["#152a2d","#496c63","#e2c58c"]:["#10182d","#344d70","#75d8ca"];
  const title=scene.title||(( $("language").value==="English"?"Scene ":"Adegan ")+(index+1));
@@ -30,23 +31,25 @@ const imageCache=new Map();function awaitImageCache(src){if(!imageCache.has(src)
  const prompt=(scene.visual_prompt||"").toLowerCase();
  const isWater=/laut|air|ocean|sea|river|sungai/.test(prompt+" "+caption.toLowerCase());
  const isSpace=/planet|galaksi|space|bintang|angkasa/.test(prompt+" "+caption.toLowerCase());
- ctx.clearRect(0,0,w,h);ctx.save();\n if(scene.imageData){const img=awaitImageCache(scene.imageData);if(img&&img.complete&&img.naturalWidth){const scale=Math.max(w/img.width,h/img.height)*(1+p*.06),iw=img.width*scale,ih=img.height*scale;ctx.drawImage(img,(w-iw)/2,(h-ih)/2,iw,ih)}}
- const g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,palettes[0]);g.addColorStop(.58,palettes[1]);g.addColorStop(1,"#080d18");ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
- const glowX=w*(.5+Math.sin(t*.5+seed)*.12),glowY=h*(.35+Math.cos(t*.4+seed)*.04);
- const glow=ctx.createRadialGradient(glowX,glowY,8,glowX,glowY,w*.55);glow.addColorStop(0,palettes[2]+"66");glow.addColorStop(1,palettes[2]+"00");ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
- for(let i=0;i<52;i++){const x=(i*139+Math.sin(t*.8+i)*28+seed*13)%w,y=(i*227+Math.cos(t*.6+i)*30)%(h*.7);ctx.globalAlpha=.18+.5*Math.abs(Math.sin(t*1.2+i));ctx.fillStyle=palettes[2];ctx.beginPath();ctx.arc(x,y,2+i%4,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
- if(isWater){for(let i=0;i<12;i++){const y=h*(.48+i*.035)+Math.sin(t*1.4+i)*12;ctx.strokeStyle=palettes[2];ctx.globalAlpha=.28;ctx.lineWidth=3;ctx.beginPath();for(let x=0;x<=w;x+=20){const yy=y+Math.sin(x*.018+t*1.8+i)*9; if(x===0)ctx.moveTo(x,yy);else ctx.lineTo(x,yy)}ctx.stroke()}ctx.globalAlpha=1}
- else if(isSpace){for(let i=0;i<4;i++){ctx.strokeStyle=palettes[2];ctx.globalAlpha=.25;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(w*.5,h*.42,110+i*48,32+i*15,t*.08+i,0,Math.PI*2);ctx.stroke()}ctx.globalAlpha=1;ctx.fillStyle=palettes[2];ctx.beginPath();ctx.arc(w*.5,h*.42,65+Math.sin(t)*4,0,Math.PI*2);ctx.fill()}
- else{
-  // Layered landscape plus a moving foreground subject silhouette.
-  for(let layer=0;layer<3;layer++){ctx.fillStyle=["#0b1223","#101b30","#17253b"][layer];ctx.beginPath();ctx.moveTo(0,h*.68+layer*65);for(let x=0;x<=w+20;x+=20){const y=h*(.55+layer*.09)+Math.sin(x*.009+seed+layer)*45+Math.cos(x*.017+layer)*22;ctx.lineTo(x,y)}ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill()}
-  const cx=w*(.5+Math.sin(t*1.1+index)*.07),cy=h*.68+Math.sin(t*2.2)*12,scale=1+p*.08;
-  ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
-  ctx.fillStyle=style.includes("2d")?"#111827":"#0a1020";ctx.beginPath();ctx.moveTo(-58,-110);ctx.lineTo(-75,35);ctx.lineTo(-28,65);ctx.lineTo(0,45);ctx.lineTo(28,65);ctx.lineTo(75,35);ctx.lineTo(58,-110);ctx.closePath();ctx.fill();
-  ctx.fillStyle="#e6b9a5";ctx.beginPath();ctx.arc(0,-145,38,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=palettes[2];ctx.fillRect(-28,-153,18,6);ctx.fillRect(10,-153,18,6);
-  ctx.strokeStyle=palettes[2];ctx.lineWidth=12;ctx.lineCap="round";const swing=Math.sin(t*4+index)*24;ctx.beginPath();ctx.moveTo(-38,-85);ctx.lineTo(-72-swing,-8);ctx.moveTo(38,-85);ctx.lineTo(72+swing,-8);ctx.stroke();
-  ctx.restore();
+ ctx.clearRect(0,0,w,h);ctx.save();
+ const generatedImage=scene.imageData?awaitImageCache(scene.imageData):null;
+ if(generatedImage&&generatedImage.complete&&generatedImage.naturalWidth){
+  const scale=Math.max(w/generatedImage.width,h/generatedImage.height)*(1+p*.06),iw=generatedImage.width*scale,ih=generatedImage.height*scale;
+  ctx.drawImage(generatedImage,(w-iw)/2,(h-ih)/2,iw,ih);
+ }else{
+  const g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,palettes[0]);g.addColorStop(.58,palettes[1]);g.addColorStop(1,"#080d18");ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  const glowX=w*(.5+Math.sin(t*.5+seed)*.12),glowY=h*(.35+Math.cos(t*.4+seed)*.04);
+  const glow=ctx.createRadialGradient(glowX,glowY,8,glowX,glowY,w*.55);glow.addColorStop(0,palettes[2]+"66");glow.addColorStop(1,palettes[2]+"00");ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+  for(let i=0;i<52;i++){const x=(i*139+Math.sin(t*.8+i)*28+seed*13)%w,y=(i*227+Math.cos(t*.6+i)*30)%(h*.7);ctx.globalAlpha=.18+.5*Math.abs(Math.sin(t*1.2+i));ctx.fillStyle=palettes[2];ctx.beginPath();ctx.arc(x,y,2+i%4,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
+  if(isWater){for(let i=0;i<12;i++){const y=h*(.48+i*.035)+Math.sin(t*1.4+i)*12;ctx.strokeStyle=palettes[2];ctx.globalAlpha=.28;ctx.lineWidth=3;ctx.beginPath();for(let x=0;x<=w;x+=20){const yy=y+Math.sin(x*.018+t*1.8+i)*9;if(x===0)ctx.moveTo(x,yy);else ctx.lineTo(x,yy)}ctx.stroke()}ctx.globalAlpha=1}
+  else if(isSpace){for(let i=0;i<4;i++){ctx.strokeStyle=palettes[2];ctx.globalAlpha=.25;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(w*.5,h*.42,110+i*48,32+i*15,t*.08+i,0,Math.PI*2);ctx.stroke()}ctx.globalAlpha=1;ctx.fillStyle=palettes[2];ctx.beginPath();ctx.arc(w*.5,h*.42,65+Math.sin(t)*4,0,Math.PI*2);ctx.fill()}
+  else{
+   for(let layer=0;layer<3;layer++){ctx.fillStyle=["#0b1223","#101b30","#17253b"][layer];ctx.beginPath();ctx.moveTo(0,h*.68+layer*65);for(let x=0;x<=w+20;x+=20){const y=h*(.55+layer*.09)+Math.sin(x*.009+seed+layer)*45+Math.cos(x*.017+layer)*22;ctx.lineTo(x,y)}ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill()}
+   const cx=w*(.5+Math.sin(t*1.1+index)*.07),cy=h*.68+Math.sin(t*2.2)*12,scale=1+p*.08;ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+   ctx.fillStyle=style.includes("2d")?"#111827":"#0a1020";ctx.beginPath();ctx.moveTo(-58,-110);ctx.lineTo(-75,35);ctx.lineTo(-28,65);ctx.lineTo(0,45);ctx.lineTo(28,65);ctx.lineTo(75,35);ctx.lineTo(58,-110);ctx.closePath();ctx.fill();
+   ctx.fillStyle="#e6b9a5";ctx.beginPath();ctx.arc(0,-145,38,0,Math.PI*2);ctx.fill();ctx.fillStyle=palettes[2];ctx.fillRect(-28,-153,18,6);ctx.fillRect(10,-153,18,6);
+   ctx.strokeStyle=palettes[2];ctx.lineWidth=12;ctx.lineCap="round";const swing=Math.sin(t*4+index)*24;ctx.beginPath();ctx.moveTo(-38,-85);ctx.lineTo(-72-swing,-8);ctx.moveTo(38,-85);ctx.lineTo(72+swing,-8);ctx.stroke();ctx.restore();
+  }
  }
  // Header and subtitle captions, all rendered into the vertical video.
  ctx.fillStyle="rgba(4,9,20,.58)";ctx.fillRect(38,48,w-76,100);ctx.fillStyle=palettes[2];ctx.fillRect(38,48,7,100);
