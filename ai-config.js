@@ -1,3 +1,2 @@
-// Isi dengan URL Worker AI SAMOEDRA setelah backend dipasang.
-// Contoh: window.SAMOEDRA_AI_ENDPOINT = "https://samoedra-ai.NAMA-AKUN.workers.dev";
-window.SAMOEDRA_AI_ENDPOINT = "";
+// Endpoint Cloudflare Worker untuk integrasi Gemini SAMOEDRA ANIMATION LAB.
+window.SAMOEDRA_AI_ENDPOINT = "https://samoedra-animation-lab.nicksoas.workers.dev";
