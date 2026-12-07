@@ -24,9 +24,40 @@ function normalizeDurations(){
  const each=30/scenes.length;
  scenes.forEach((s,i)=>s.duration=i===scenes.length-1?30-each*(scenes.length-1):Number(each.toFixed(2)));
 }
+function generateLocalStory(){
+ const heroes=[
+  {id:"Raka",role:"a quiet young swordsman",power:"a blue flame sealed in his left hand",idn:"Raka, pendekar muda pendiam",powerIdn:"api biru yang tersegel di tangan kirinya"},
+  {id:"Ayu",role:"a fearless village guardian",power:"the ability to hear ancient spirits",idn:"Ayu, penjaga desa pemberani",powerIdn:"kemampuan mendengar roh kuno"},
+  {id:"Kiro",role:"a clever street inventor",power:"a tiny mechanical dragon",idn:"Kiro, penemu jalanan yang cerdik",powerIdn:"naga mekanik mungil"}
+ ];
+ const threats=[
+  {en:"a shadow creature steals the town's sunrise",id:"makhluk bayangan mencuri cahaya matahari desa"},
+  {en:"a forgotten gate opens above the city",id:"gerbang terlupakan terbuka di atas kota"},
+  {en:"a storm of black petals turns people to stone",id:"badai kelopak hitam mengubah warga menjadi batu"}
+ ];
+ const places=[{en:"the lantern-lit rooftops",id:"atap-atap rumah yang diterangi lentera"},{en:"an abandoned sky temple",id:"kuil langit yang terbengkalai"},{en:"the forest of silver trees",id:"hutan pepohonan perak"}];
+ const endings=[{en:"the hero shares the power instead of keeping it",id:"sang tokoh membagikan kekuatannya, bukan menyimpannya sendiri"},{en:"an unexpected friend breaks the curse",id:"seorang teman tak terduga mematahkan kutukan"},{en:"the danger becomes a new guardian of the village",id:"ancaman itu berubah menjadi penjaga baru desa"}];
+ const pick=a=>a[Math.floor(Math.random()*a.length)];
+ const h=pick(heroes),t=pick(threats),p=pick(places),e=pick(endings);
+ const title=pick(["The Last Ember","Whispers Above","Dawn of the Hidden Flame","Penjaga Senja"]);
+ const pairs=[
+  ["A strange silence falls over the world.","Keheningan aneh menyelimuti dunia."],
+  [h.id+" discovers that "+t.en+".",h.id+" menemukan bahwa "+t.id+"."],
+  ["Guided by a mysterious signal, "+h.id+" rushes toward "+p.en+".","Dipandu sinyal misterius, "+h.id+" bergegas menuju "+p.id+"."],
+  ["The enemy reveals its true form. "+h.id+" awakens "+h.power+".","Musuh menunjukkan wujud aslinya. "+h.id+" membangkitkan "+h.powerIdn+"."],
+  ["At the final moment, "+e.en+".","Pada saat terakhir, "+e.id+"."]
+ ];
+ const scenes=pairs.map((pair,i)=>({title:"Scene "+(i+1)+" / Adegan "+(i+1),description:CONFIG.language==="Both"?pair[0]+"\n"+pair[1]:(CONFIG.language==="English"?pair[0]:pair[1]),visual_prompt:"Anime cinematic vertical 9:16, consistent character "+h.id+" ("+h.role+"), "+(i===0?"wide establishing shot":i===4?"emotional heroic finale":"dynamic medium shot")+", dramatic lighting, detailed anime background, "+pair[0],duration_seconds:6}));
+ $("title").value=title+" — "+h.id;
+ $("storyIdea").value=CONFIG.language==="Both"?pairs[1][0]+"\n"+pairs[1][1]:CONFIG.language==="English"?pairs[1][0]:pairs[1][1];
+ $("script").value=pairs.map(x=>CONFIG.language==="Both"?x.join("\n"):CONFIG.language==="English"?x[0]:x[1]).join("\n\n");
+ scenes=scenes; normalizeDurations(); $("voiceText").value=scenes.map(s=>s.description).join(" ");
+ render(); setStatus("Mode GRATIS aktif: cerita dan storyboard dibuat langsung di perangkat, tanpa API key, billing, atau internet. Ini generator template lokal, bukan AI cloud.","success");
+ $("scenes").scrollIntoView({behavior:"smooth",block:"start"});
+}
 async function generateWithAI(){
  const url=endpoint();
- if(!url){setStatus("AI belum tersambung. Backend belum dipasang. Ikuti panduan di AI-SETUP.md untuk menghubungkan layanan AI.", "warning");return}
+ if(!url){generateLocalStory();return}
  const btn=$("generate");btn.disabled=true;btn.textContent="AI sedang membuat cerita...";
  setStatus("Menghubungi AI untuk membuat ide, naskah, karakter, dan storyboard...", "loading");
  try{
