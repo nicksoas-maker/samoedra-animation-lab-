@@ -1,7 +1,7 @@
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 const lang=l=>l==="English"?"Write only in natural English.":"Tulis hanya dalam Bahasa Indonesia yang alami.";
-async function gemini(env,prompt,temp=.7){if(!env.GEMINI_API_KEY)throw Error("Secret GEMINI_API_KEY belum dipasang di Cloudflare Worker.");const model=env.GEMINI_MODEL||"gemini-3.5-flash-lite";const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(env.GEMINI_API_KEY);const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:temp}})});const d=await r.json();if(!r.ok)throw Error(d.error?.message||"Gemini API gagal.");const out=d.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("");if(!out)throw Error("Gemini tidak mengembalikan hasil.");return JSON.parse(out)}
+async function gemini(env,prompt,temp=.7){if(!env.GEMINI_API_KEY)throw Error("Secret GEMINI_API_KEY belum dipasang di Cloudflare Worker.");const model=env.GEMINI_MODEL||"gemini-2.5-flash";const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(env.GEMINI_API_KEY);const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:temp}})});const d=await r.json();if(!r.ok)throw Error(d.error?.message||"Gemini API gagal.");const out=d.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("");if(!out)throw Error("Gemini tidak mengembalikan hasil.");return JSON.parse(out)}
 export default{async fetch(request,env){if(request.method==="OPTIONS")return new Response(null,{headers:cors});if(request.method!=="POST")return json({error:"Gunakan metode POST."},405);try{const input=await request.json(),action=input.action||"generate-story";
 
 if(action==="generate-voice"){
@@ -13,7 +13,7 @@ if(action==="generate-voice"){
  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}})});
  const d=await r.json();if(!r.ok)return json({error:d.error?.message||"Gemini TTS gagal. Periksa akses model dan kuota."},502);
  const part=d.candidates?.[0]?.content?.parts?.find(p=>p.inlineData?.data);if(!part)return json({error:"Model TTS tidak mengembalikan audio."},502);
- return json({audio_base64:part.inlineData.data,mime_type:part.inlineData.mimeType||"audio/L16;rate=24000",voice,model});
+ const mime=part.inlineData.mimeType||"audio/L16;rate=24000";const rateMatch=mime.match(/rate=(\\d+)/i);return json({audio_base64:part.inlineData.data,mime_type:mime,sample_rate:rateMatch?Number(rateMatch[1]):24000,channels:1,voice,model});
 }
 if(action==="generate-image"){
  const prompt=String(input.prompt||"").trim().slice(0,1800);if(!prompt)return json({error:"Prompt visual kosong."},400);
