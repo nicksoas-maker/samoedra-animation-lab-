@@ -19,8 +19,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Validate Worker JavaScript
-        run: node --check cloudflare-worker.js
+      - name: Validate Worker and browser JavaScript
+        run: |
+          node --check cloudflare-worker.js
+          node --check studio.js
       - name: Install Wrangler
         run: npm install --global wrangler
       - name: Deploy Worker
