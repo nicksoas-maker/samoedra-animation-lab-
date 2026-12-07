@@ -128,10 +128,15 @@ jobs:
           });
           const image = await imageResponse.json();
           console.log("Image:", JSON.stringify({ ok: imageResponse.ok, model: image.model, mime_type: image.mime_type, image_bytes_base64: image.image_base64?.length || 0, error: image.error }));
-          if (!storyboardResponse.ok || !storyboard.scenes?.length || total !== 30) throw new Error("Storyboard generation or exact 30-second timing failed.");
+          const billingBlocked = /no credits remaining|insufficient_quota|billing/i.test(String(storyboard.error || ""));
+          if (billingBlocked) {
+            console.log("::warning::OpenAI API key is connected, but API billing has no available credits. Script/storyboard generation will work after credits are added.");
+          } else if (!storyboardResponse.ok || !storyboard.scenes?.length || total !== 30) {
+            throw new Error("Storyboard generation or exact 30-second timing failed: " + (storyboard.error || "invalid storyboard"));
+          }
           if (!voiceResponse.ok || !voice.audio_base64) {
             const voiceError = String(voice.error || "");
-            if (/quota|rate.?limit|resource.?exhausted|429|limit exceeded/i.test(voiceError)) {
+            if (/quota|rate.?limit|resource.?exhausted|429|limit exceeded|no credits remaining|billing/i.test(voiceError)) {
               console.log("::warning::OpenAI TTS quota/rate limit is temporarily exhausted. Deployment and other smoke tests passed; AI voice generation must be retried after quota reset or billing availability.");
             } else {
               throw new Error("OpenAI TTS smoke test failed: " + voiceError);
