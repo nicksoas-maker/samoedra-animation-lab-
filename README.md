@@ -1,27 +1,19 @@
 # SAMOEDRA ANIMATION LAB
 
-Starter Android project (Kotlin + Jetpack Compose) for the SAMOEDRA ANIMATION LAB MVP.
+Aplikasi studio animasi mobile-first dengan dua jalur:
+- **Web/PWA**: editor naskah, pemecah storyboard, penyimpanan lokal, ekspor JSON, dan narasi TTS dari browser.
+- **Android**: prototipe dashboard Kotlin + Jetpack Compose.
 
-## Build an APK using GitHub (from an Android phone)
+## Membuat APK gratis melalui GitHub Actions
+1. Buka tab **Actions** pada repository.
+2. Jika diminta, tekan **I understand my workflows, go ahead and enable them**.
+3. Workflow **Build SAMOEDRA Android APK** akan berjalan otomatis setiap ada perubahan ke branch `main`.
+4. Setelah selesai, buka hasil workflow dan unduh artifact `samoedra-animation-lab-debug-apk`.
+5. Ekstrak ZIP artifact, lalu pasang file `app-debug.apk` di Android. Izinkan pemasangan dari sumber ini jika diminta.
 
-1. Extract this ZIP on your phone.
-2. Open https://github.com and create a **new empty repository** named `samoedra-animation-lab`.
-3. Upload the *contents* of this folder (not the ZIP itself) to the repository. GitHub's mobile website supports **Add file → Upload files**; for many files, GitHub in a mobile browser may be cumbersome. You can also use the GitHub app or a mobile Git client.
-4. Open the repository's **Actions** tab and enable Actions if prompted.
-5. The workflow `Build Android APK` runs on pushes to `main` or when started manually.
-6. When it completes, open the workflow run and download the `samoedra-animation-lab-debug-apk` artifact. The APK is inside the downloaded artifact ZIP.
+## Menjalankan versi web
+Aktifkan GitHub Pages dari Settings → Pages → Deploy from a branch → `main` → `/(root)` → Save. Setelah deployment selesai, alamatnya:
+https://nicksoas-maker.github.io/samoedra-animation-lab-/
 
-## Important limitations
-
-- This is a real Android starter app with a working navigation/dashboard prototype, not the finished AI animation engine.
-- The current buttons are UI entry points/demo interactions. AI image/video generation, voice generation, cloud sync, and automatic rendering are not connected yet.
-- A phone-only setup can control the app, but high-quality AI video generation needs substantial compute. This starter does not promise unlimited free AI generation.
-- GitHub Actions builds the APK; GitHub does not host or run the AI generation engine for free without limits.
-
-## Local build (optional)
-
-Requires Android SDK and Gradle 8.9:
-```bash
-gradle assembleDebug
-```
-APK output: `app/build/outputs/apk/debug/app-debug.apk`
+## Batasan MVP
+Versi ini belum terhubung ke layanan AI pembuat gambar/video. Storyboard dibuat dari teks secara lokal; narasi memakai text-to-speech bawaan browser. Fitur video MP4 otomatis dan generator AI belum tersedia. Tidak ada biaya API pada fitur lokal yang sudah ada, tetapi layanan AI/video eksternal dapat berbiaya.
