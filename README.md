@@ -32,3 +32,12 @@ Versi ini belum memiliki AI generatif untuk membuat gambar/karakter atau video d
 - Setelah Worker aktif, isi `window.SAMOEDRA_AI_ENDPOINT` di `ai-config.js` dengan URL Worker, misalnya `https://samoedra-ai.<akun>.workers.dev`.
 - Model default Worker adalah `gemini-2.5-flash`; dapat diubah melalui variable Worker `GEMINI_MODEL` jika model lain tersedia untuk akun.
 - Kuota gratis, ketersediaan model, dan batas penggunaan mengikuti kebijakan Google AI Studio/Gemini API. AI-generated facts and sources must be checked before publication.
+
+
+## SAMOEDRA AI Shorts Studio 1.1 — Riset Peluang YouTube
+- Pilih kategori atau masukkan kata kunci, lalu cari sampel video publik menggunakan YouTube Data API.
+- Gemini menganalisis judul, tanggal publikasi, dan jumlah tayangan sampel untuk menyarankan 5 ide Shorts orisinal beserta angle, hook, skor editorial AI, dan judul video pendukung.
+- Skor editorial bukan metrik resmi YouTube, bukan volume pencarian, bukan tren terukur, dan bukan prediksi viral. Jumlah tayangan sampel juga tidak membuktikan permintaan pencarian.
+- Saat memilih ide, topik dan sudut pandang otomatis diteruskan ke generator naskah.
+- Generator naskah kini menampilkan judul, hook, estimasi durasi, catatan verifikasi, dan sumber yang disarankan. Sumber dan fakta tetap wajib diperiksa manusia sebelum publikasi.
+- Worker mendukung action `analyze-youtube`; deploy ulang Cloudflare Worker setelah perubahan `cloudflare-worker.js`. Workflow GitHub Actions membutuhkan secret yang sudah dikonfigurasi: `GEMINI_API_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, serta `YOUTUBE_API_KEY` untuk riset YouTube.
