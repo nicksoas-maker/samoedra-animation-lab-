@@ -35,17 +35,17 @@ jobs:
             exit 1
           fi
           wrangler deploy
-      - name: Set Gemini API secret
+      - name: Set OpenAI API secret (optional if already stored in Worker)
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -z "$GEMINI_API_KEY" ]; then
-            echo "Missing repository secret: GEMINI_API_KEY"
-            exit 1
+          if [ -n "$OPENAI_API_KEY" ]; then
+            printf '%s' "$OPENAI_API_KEY" | wrangler secret put OPENAI_API_KEY
+          else
+            echo "OPENAI_API_KEY GitHub secret not set; retaining the existing Cloudflare Worker secret."
           fi
-          printf '%s' "$GEMINI_API_KEY" | wrangler secret put GEMINI_API_KEY
       - name: Set YouTube Data API secret (optional)
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
@@ -57,7 +57,7 @@ jobs:
           else
             echo "YOUTUBE_API_KEY not configured; YouTube research will report unavailable."
           fi
-      - name: Smoke test Gemini and YouTube API
+      - name: Smoke test OpenAI and YouTube API
         run: |
           node --input-type=module <<'NODE'
           const response = await fetch("https://samoedra-animation-lab.nicksoas.workers.dev", {
@@ -67,8 +67,8 @@ jobs:
           });
           const data = await response.json();
           console.log(JSON.stringify(data, null, 2));
-          if (!response.ok || !data.services?.gemini?.ok || !data.services?.youtube?.ok) {
-            throw new Error("Live API smoke test failed. Check GEMINI_API_KEY and YOUTUBE_API_KEY in GitHub Actions secrets.");
+          if (!response.ok || !data.services?.openai?.ok || !data.services?.youtube?.ok) {
+            throw new Error("Live API smoke test failed. Check OPENAI_API_KEY in Cloudflare Worker (or GitHub Actions secrets) and YOUTUBE_API_KEY.");
           }
           NODE
       - name: Smoke test YouTube keyword opportunity research
@@ -91,7 +91,7 @@ jobs:
           }
           if (!data.opportunities.length) throw new Error("YouTube autocomplete returned no keyword suggestions; check outbound access or retry later.");
           NODE
-      - name: Smoke test storyboard timing and Gemini voice
+      - name: Smoke test storyboard timing and OpenAI voice
         run: |
           node --input-type=module <<'NODE'
           const endpoint = "https://samoedra-animation-lab.nicksoas.workers.dev";
@@ -116,7 +116,7 @@ jobs:
           const voiceResponse = await fetch(endpoint, {
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              action: "generate-voice", language: "Indonesian", voice: "Kore",
+              action: "generate-voice", language: "Indonesian", voice: "coral",
               text: "Ini adalah uji suara SAMOEDRA. Suara harus terdengar alami."
             })
           });
@@ -132,13 +132,13 @@ jobs:
           if (!voiceResponse.ok || !voice.audio_base64) {
             const voiceError = String(voice.error || "");
             if (/quota|rate.?limit|resource.?exhausted|429|limit exceeded/i.test(voiceError)) {
-              console.log("::warning::Gemini TTS quota/rate limit is temporarily exhausted. Deployment and other smoke tests passed; AI voice generation must be retried after quota reset or billing availability.");
+              console.log("::warning::OpenAI TTS quota/rate limit is temporarily exhausted. Deployment and other smoke tests passed; AI voice generation must be retried after quota reset or billing availability.");
             } else {
-              throw new Error("Gemini TTS smoke test failed: " + voiceError);
+              throw new Error("OpenAI TTS smoke test failed: " + voiceError);
             }
           }
           if (!imageResponse.ok || !image.image_base64) throw new Error("Image generation endpoint failed to return image data.");
           if (image.provider === "Built-in vector fallback") {
-            console.log("::warning::Gemini and public image providers were unavailable; endpoint returned its built-in SVG illustration fallback, not a generated AI image.");
+            console.log("::warning::OpenAI and public image providers were unavailable; endpoint returned its built-in SVG illustration fallback, not a generated AI image.");
           }
           NODE
