@@ -85,10 +85,8 @@ jobs:
           });
           const storyboard = await storyboardResponse.json();
           const total = (storyboard.scenes || []).reduce((n, scene) => n + Number(scene.duration_seconds || 0), 0);
-          console.log("Storyboard:", JSON.stringify({ scenes: storyboard.scenes?.length, target: storyboard.target_duration_seconds, total }));
-          if (!storyboardResponse.ok || !storyboard.scenes?.length || total !== 30) {
-            throw new Error("Storyboard generation or exact 30-second timing failed.");
-          }
+          console.log("Storyboard response:", JSON.stringify(storyboard));
+          console.log("Storyboard summary:", JSON.stringify({ http_ok: storyboardResponse.ok, scenes: storyboard.scenes?.length, target: storyboard.target_duration_seconds, total }));
           const voiceResponse = await fetch(endpoint, {
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -99,4 +97,5 @@ jobs:
           const voice = await voiceResponse.json();
           console.log("Voice:", JSON.stringify({ ok: voiceResponse.ok, model: voice.model, sample_rate: voice.sample_rate, audio_bytes_base64: voice.audio_base64?.length || 0 }));
           if (!voiceResponse.ok || !voice.audio_base64) throw new Error("Gemini TTS smoke test failed.");
+          if (!storyboardResponse.ok || !storyboard.scenes?.length || total !== 30) throw new Error("Storyboard generation or exact 30-second timing failed.");
           NODE
