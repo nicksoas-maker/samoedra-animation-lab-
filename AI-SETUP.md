@@ -1,28 +1,18 @@
-# Menghubungkan AI SAMOEDRA
+# SAMOEDRA ANIMATION LAB — Mode Gratis
 
-## Status
-Frontend sudah memiliki tombol generator yang memanggil backend. Backend ini menggunakan Gemini 2.5 Flash untuk membuat ide cerita, naskah bilingual, dan storyboard 30 detik. **AI belum aktif sampai Worker dipasang dan API key dimasukkan sebagai secret.**
+## Cara memakai tanpa biaya
+Aplikasi sekarang memiliki generator cerita lokal. Jika URL Worker AI di `ai-config.js` kosong, tombol **Buat ide + storyboard dengan AI** akan membuat cerita dan storyboard dari kombinasi template langsung di perangkat.
 
-## 1. Buat backend Cloudflare Worker
-1. Masuk ke Cloudflare Dashboard → Workers & Pages → Create → Worker.
-2. Beri nama misalnya `samoedra-ai`.
-3. Buka Quick Edit, ganti kode dengan isi file `cloudflare-worker.js`, lalu Deploy.
-4. Pada Worker → Settings → Variables and Secrets, tambahkan secret bernama `GEMINI_API_KEY`.
-5. Buat API key Gemini melalui Google AI Studio. Jangan masukkan key ke GitHub atau file frontend.
+- Tidak memerlukan API key, Cloudflare Worker, billing, atau kuota layanan AI.
+- Dapat digunakan tanpa koneksi internet setelah aplikasi terbuka/terpasang.
+- Hasilnya adalah generator berbasis template, **bukan model AI generatif**.
+- Narasi suara memakai Text-to-Speech bawaan browser/perangkat.
+- Ekspor video prototipe menghasilkan WebM bergaya kartu teks/gradien, bukan video anime bergerak.
 
-## 2. Hubungkan URL Worker ke aplikasi
-Buka `ai-config.js` di GitHub, isi:
-```js
-window.SAMOEDRA_AI_ENDPOINT = "https://samoedra-ai.NAMA-AKUN.workers.dev";
-```
-Ganti dengan URL Worker milikmu, lalu commit perubahan. GitHub Pages akan memperbarui aplikasi.
+## AI cloud opsional
+Jika suatu saat ingin hasil cerita generatif, backend Cloudflare Worker dan Gemini API dapat disambungkan secara opsional. Ini bukan syarat untuk menggunakan mode gratis lokal. Kuota gratis dan ketentuan penyedia dapat berubah; jangan menganggap layanan cloud selalu gratis atau tanpa batas.
 
-## 3. Uji
-Buka aplikasi, tekan **Buat ide + storyboard dengan AI**. Worker akan mengirim cerita anime bilingual dan adegan dengan total durasi 30 detik.
+Jangan pernah menaruh API key di file frontend, GitHub, atau APK. Simpan hanya sebagai secret di backend.
 
-## Catatan batas kemampuan
-- Gemini API memiliki kuota dan ketentuan gratis yang dapat berubah; tidak dijamin tanpa batas.
-- Integrasi saat ini hanya untuk teks cerita dan storyboard.
-- Gambar anime AI, animasi gerak/video AI, suara AI profesional, dan MP4 native belum terhubung.
-- Renderer prototipe saat ini menghasilkan WebM dari teks, bukan film anime bergambar.
-- API key hanya disimpan sebagai secret Worker, bukan di repository publik.
+## Batas kemampuan saat ini
+Pembuatan gambar anime, animasi karakter sungguhan, suara AI profesional, dan ekspor MP4 belum tersedia dalam versi ini.
