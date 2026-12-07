@@ -1,19 +1,22 @@
 # SAMOEDRA ANIMATION LAB
 
-Aplikasi studio animasi mobile-first dengan dua jalur:
-- **Web/PWA**: editor naskah, pemecah storyboard, penyimpanan lokal, ekspor JSON, dan narasi TTS dari browser.
-- **Android**: prototipe dashboard Kotlin + Jetpack Compose.
+Studio animasi mobile-first untuk Android dan web.
 
-## Membuat APK gratis melalui GitHub Actions
-1. Buka tab **Actions** pada repository.
-2. Jika diminta, tekan **I understand my workflows, go ahead and enable them**.
-3. Workflow **Build SAMOEDRA Android APK** akan berjalan otomatis setiap ada perubahan ke branch `main`.
-4. Setelah selesai, buka hasil workflow dan unduh artifact `samoedra-animation-lab-debug-apk`.
-5. Ekstrak ZIP artifact, lalu pasang file `app-debug.apk` di Android. Izinkan pemasangan dari sumber ini jika diminta.
+## Fitur versi 0.2
+- Editor ide dan naskah.
+- Pemecah naskah menjadi storyboard.
+- Editor judul, deskripsi, prompt visual, dan durasi setiap adegan.
+- Narasi text-to-speech dari browser.
+- Simpan proyek pada perangkat dan unduh data JSON.
+- Render storyboard menjadi video vertikal 9:16 (WebM) dari browser.
+- PWA dengan ikon api hitam dan dukungan cache offline.
 
-## Menjalankan versi web
-Aktifkan GitHub Pages dari Settings → Pages → Deploy from a branch → `main` → `/(root)` → Save. Setelah deployment selesai, alamatnya:
-https://nicksoas-maker.github.io/samoedra-animation-lab-/
+## Website
+Aktifkan GitHub Pages melalui Settings → Pages → Deploy from a branch → `main` → `/(root)`.
+Alamat: https://nicksoas-maker.github.io/samoedra-animation-lab-/
 
-## Batasan MVP
-Versi ini belum terhubung ke layanan AI pembuat gambar/video. Storyboard dibuat dari teks secara lokal; narasi memakai text-to-speech bawaan browser. Fitur video MP4 otomatis dan generator AI belum tersedia. Tidak ada biaya API pada fitur lokal yang sudah ada, tetapi layanan AI/video eksternal dapat berbiaya.
+## APK Android
+Workflow GitHub Actions membangun APK debug. Buka tab Actions, pilih workflow **Build SAMOEDRA Android APK**, tunggu status selesai, lalu unduh artifact `samoedra-animation-lab-debug-apk`. Ekstrak ZIP dan pasang `app-debug.apk` pada HP Android.
+
+## Batasan yang perlu diketahui
+Versi ini belum memiliki AI generatif untuk membuat gambar/karakter atau video dari prompt. Render video saat ini menyusun kartu adegan dari teks dan menghasilkan WebM, bukan MP4. Fitur lokal tidak memakai API berbayar. Integrasi AI eksternal memerlukan layanan/model yang tersedia dan dapat memiliki batas gratis atau biaya.
