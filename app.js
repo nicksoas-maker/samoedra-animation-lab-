@@ -130,18 +130,46 @@ function drawFrame(ctx,w,h,scene,index,total,elapsed,duration){
  // aura behind the hero
  const hx=w*(.5+Math.sin(elapsed*1.6+index)*.055),hy=h*.68+Math.sin(elapsed*3)*8;
  const aura=ctx.createRadialGradient(hx,hy,10,hx,hy,245);aura.addColorStop(0,pal[2]+"66");aura.addColorStop(1,pal[2]+"00");ctx.fillStyle=aura;ctx.fillRect(hx-250,hy-250,500,500);
- // anime hero: cloak, torso, arms, face and spiky hair
- ctx.save();ctx.translate(hx,hy);
- const bob=Math.sin(elapsed*4)*7,lean=Math.sin(p*Math.PI)*.08;ctx.rotate(lean);ctx.translate(0,bob);
- ctx.fillStyle="#090b19";ctx.beginPath();ctx.moveTo(-38,-105);ctx.quadraticCurveTo(-95,-35,-105,95);ctx.lineTo(-60,80);ctx.lineTo(0,112);ctx.lineTo(58,80);ctx.lineTo(100,95);ctx.quadraticCurveTo(85,-40,38,-105);ctx.closePath();ctx.fill();
+ // Character action is derived from each scene prompt/narration.
+ const actionText=((scene.prompt||"")+" "+(scene.description||"")).toLowerCase();
+ const isRun=/run|running|lari|berlari|chase|mengejar/.test(actionText);
+ const isJump=/jump|leap|melompat|terbang|fly/.test(actionText);
+ const isAttack=/attack|slash|fight|strike|serang|menyerang|tebas|bertarung/.test(actionText);
+ const isWalk=/walk|walking|jalan|berjalan|approach|mendekat/.test(actionText);
+ const cycle=elapsed*(isRun?10:isWalk?5:3.4);
+ const stride=Math.sin(cycle);
+ const jumpLift=isJump?Math.abs(Math.sin(elapsed*3.2))*48:0;
+ // Anime hero with independently moving legs, arms, cloak and sword.
+ ctx.save();ctx.translate(hx,hy-jumpLift);
+ const bob=Math.sin(cycle*2)* (isRun?10:5);
+ const lean=isRun?.22:isAttack?-.12:Math.sin(p*Math.PI)*.045;
+ ctx.rotate(lean);ctx.translate(0,bob);
+ // cloak swings with movement
+ ctx.fillStyle="#090b19";ctx.beginPath();ctx.moveTo(-35,-105);ctx.quadraticCurveTo(-88,-35- stride*8,-105+stride*13,95);ctx.lineTo(-58,78);ctx.lineTo(0,112);ctx.lineTo(58,78);ctx.lineTo(102-stride*13,95);ctx.quadraticCurveTo(82,-40,35,-105);ctx.closePath();ctx.fill();
+ // legs: visible stepping motion
+ ctx.lineCap="round";ctx.strokeStyle="#11172d";ctx.lineWidth=25;
+ ctx.beginPath();ctx.moveTo(-19,65);ctx.lineTo(-25+stride*(isRun?30:13),116);ctx.lineTo(-37+stride*(isRun?45:18),151);ctx.moveTo(19,65);ctx.lineTo(25-stride*(isRun?30:13),116);ctx.lineTo(38-stride*(isRun?45:18),151);ctx.stroke();
+ ctx.strokeStyle="#26345b";ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(-37+stride*(isRun?45:18),151);ctx.lineTo(-13+stride*(isRun?45:18),151);ctx.moveTo(38-stride*(isRun?45:18),151);ctx.lineTo(62-stride*(isRun?45:18),151);ctx.stroke();
+ // torso
  ctx.fillStyle="#26345b";ctx.beginPath();ctx.moveTo(-35,-88);ctx.lineTo(0,-65);ctx.lineTo(36,-88);ctx.lineTo(54,68);ctx.lineTo(0,100);ctx.lineTo(-55,68);ctx.closePath();ctx.fill();
- ctx.strokeStyle=pal[2];ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-37,-66);ctx.lineTo(-78,14+Math.sin(elapsed*5)*12);ctx.moveTo(36,-66);ctx.lineTo(78,6-Math.sin(elapsed*5)*12);ctx.stroke();
+ // arms swing while running; attack arm raises for a slash
+ const armSwing=stride*(isRun?32:isWalk?18:7);
+ ctx.strokeStyle="#f2c7b5";ctx.lineWidth=17;ctx.beginPath();
+ ctx.moveTo(-34,-65);ctx.lineTo(-65-armSwing,8+(isAttack?-25:0));
+ ctx.moveTo(34,-65);ctx.lineTo(68+armSwing,-4+(isAttack?-38:0));ctx.stroke();
+ ctx.strokeStyle=pal[2];ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-37,-66);ctx.lineTo(-78-armSwing,14);ctx.moveTo(36,-66);ctx.lineTo(78+armSwing,6);ctx.stroke();
+ // face and blinking eyes
  ctx.fillStyle="#f2c7b5";ctx.beginPath();ctx.ellipse(0,-133,39,48,0,0,Math.PI*2);ctx.fill();
  ctx.fillStyle="#151326";ctx.beginPath();ctx.moveTo(-42,-142);ctx.lineTo(-51,-196);ctx.lineTo(-18,-171);ctx.lineTo(-8,-213);ctx.lineTo(13,-174);ctx.lineTo(39,-205);ctx.lineTo(44,-151);ctx.quadraticCurveTo(15,-174,-42,-142);ctx.fill();
- ctx.fillStyle="#17172c";ctx.fillRect(-26,-137,17,6);ctx.fillRect(10,-137,17,6);ctx.fillStyle="#8cecff";ctx.fillRect(-22,-135,9,4);ctx.fillRect(14,-135,9,4);
+ const blink=Math.sin(elapsed*1.7+index*2)>0.985;
+ ctx.fillStyle="#17172c";ctx.fillRect(-26,-137,17,blink?2:6);ctx.fillRect(10,-137,17,blink?2:6);ctx.fillStyle="#8cecff";if(!blink){ctx.fillRect(-22,-135,9,4);ctx.fillRect(14,-135,9,4)}
  ctx.strokeStyle="#a45b65";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-7,-111);ctx.lineTo(7,-111);ctx.stroke();
- // sword and animated energy slash
- ctx.save();ctx.translate(72,-12);ctx.rotate(-.55+Math.sin(elapsed*2)*.12);ctx.strokeStyle="#dffaff";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(4,-185);ctx.stroke();ctx.strokeStyle=pal[2];ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(4,-185);ctx.stroke();ctx.strokeStyle="#e8c77c";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(18,0);ctx.stroke();ctx.restore();
+ // sword follows the arm and swings during attack
+ ctx.save();ctx.translate(72+armSwing,-12+(isAttack?-25:0));
+ const swordAngle=isAttack?-.55+Math.sin(elapsed*9)*.95:-.55+Math.sin(elapsed*2)*.12;
+ ctx.rotate(swordAngle);ctx.strokeStyle="#dffaff";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(4,-185);ctx.stroke();ctx.strokeStyle=pal[2];ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(4,-185);ctx.stroke();ctx.strokeStyle="#e8c77c";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(18,0);ctx.stroke();ctx.restore();
+ // brief slash trail for attack scenes
+ if(isAttack){ctx.save();ctx.rotate(-.55+Math.sin(elapsed*9)*.95);ctx.strokeStyle=pal[2];ctx.globalAlpha=.42;ctx.lineWidth=13;ctx.beginPath();ctx.arc(0,-80,155,-1.2,.35);ctx.stroke();ctx.restore()}
  ctx.restore();
  // energy particles, moving toward camera
  for(let i=0;i<36;i++){const x=(i*83+Math.sin(elapsed*2+i)*38+elapsed*(22+i%5)*8)%(w+40)-20,y=(i*149+Math.cos(elapsed*1.7+i)*70+Math.floor(elapsed*35+i*13))%(h*.8);const r=2+(i%4);ctx.fillStyle=i%2?pal[2]:"#dffaff";ctx.globalAlpha=.35+.55*Math.abs(Math.sin(elapsed*3+i));ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
