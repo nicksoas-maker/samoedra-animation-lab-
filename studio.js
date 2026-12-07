@@ -121,7 +121,7 @@ function audioBase64ToBytes(base64){const binary=atob(base64),bytes=new Uint8Arr
 $("generateVoice").addEventListener("click",async()=>{
  const text=$("script").value.trim();if(!text){status("aiVoiceStatus","Buat naskah terlebih dahulu.","warning");return}
  const b=$("generateVoice");b.disabled=true;status("aiVoiceStatus","OpenAI sedang membuat voice-over...","loading");
- try{const d=await callAI({action:"generate-voice",text,language:$("language").value,voice:"Kore",style:"Natural expressive storyteller. Vary pacing, pauses, emphasis and emotional intonation. Sound conversational, not like reading a list."});
+ try{const d=await callAI({action:"generate-voice",text,language:$("language").value,voice:"coral",style:"Natural expressive storyteller. Vary pacing, pauses, emphasis and emotional intonation. Sound conversational, not like reading a list."});
   const audioBytes=audioBase64ToBytes(d.audio_base64);const audioContext=new AudioContext();generatedVoiceBuffer=await audioContext.decodeAudioData(audioBytes.slice(0));await audioContext.close();
   generatedVoiceUrl=URL.createObjectURL(new Blob([audioBytes],{type:d.mime_type||"audio/mpeg"}));let audio=$("aiVoicePreview");if(!audio){audio=document.createElement("audio");audio.id="aiVoicePreview";audio.controls=true;$("aiVoiceStatus").after(audio)}audio.src=generatedVoiceUrl;
   status("aiVoiceStatus","Voice-over AI siap. Audio akan disatukan ke video saat render.","success");
