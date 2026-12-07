@@ -39,7 +39,9 @@ function generateLocalStory(){
  const places=[{en:"the lantern-lit rooftops",id:"atap-atap rumah yang diterangi lentera"},{en:"an abandoned sky temple",id:"kuil langit yang terbengkalai"},{en:"the forest of silver trees",id:"hutan pepohonan perak"}];
  const endings=[{en:"the hero shares the power instead of keeping it",id:"sang tokoh membagikan kekuatannya, bukan menyimpannya sendiri"},{en:"an unexpected friend breaks the curse",id:"seorang teman tak terduga mematahkan kutukan"},{en:"the danger becomes a new guardian of the village",id:"ancaman itu berubah menjadi penjaga baru desa"}];
  const pick=a=>a[Math.floor(Math.random()*a.length)];
- readProductionSettings();\n const h=pick(heroes),t=pick(threats),p=pick(places),e=pick(endings);
+ readProductionSettings();
+ const customIdea=$("customIdea")?.value.trim()||"";
+ const h=pick(heroes),t=pick(threats),p=pick(places),e=pick(endings);
  const title=pick(["The Last Ember","Whispers Above","Dawn of the Hidden Flame","Penjaga Senja"]);
  const pairs=[
   ["A strange silence falls over the world.","Keheningan aneh menyelimuti dunia."],
@@ -48,6 +50,7 @@ function generateLocalStory(){
   ["The enemy reveals its true form. "+h.id+" awakens "+h.power+".","Musuh menunjukkan wujud aslinya. "+h.id+" membangkitkan "+h.powerIdn+"."],
   ["At the final moment, "+e.en+".","Pada saat terakhir, "+e.id+"."]
  ];
+ if(customIdea){pairs[0]=[customIdea,customIdea];pairs[1]=[h.id+" discovers a secret connected to: "+customIdea,h.id+" menemukan rahasia yang berkaitan dengan: "+customIdea];}
  const localScenes=pairs.map((pair,i)=>({title:"Scene "+(i+1)+" / Adegan "+(i+1),description:CONFIG.language==="Both"?pair[0]+"\n"+pair[1]:(CONFIG.language==="English"?pair[0]:pair[1]),prompt:"Anime cinematic vertical 9:16, consistent character "+h.id+" ("+h.role+"), "+(i===0?"wide establishing shot":i===4?"emotional heroic finale":"dynamic medium shot")+", dramatic lighting, detailed anime background, "+pair[0],duration_seconds:6}));
  $("title").value=title+" — "+h.id;
  $("storyIdea").value=CONFIG.language==="Both"?pairs[1][0]+"\n"+pairs[1][1]:CONFIG.language==="English"?pairs[1][0]:pairs[1][1];
@@ -59,7 +62,8 @@ function generateLocalStory(){
 async function generateWithAI(){
  const url=endpoint();
  if(!url){generateLocalStory();return}
- readProductionSettings();\n const btn=$("generate");btn.disabled=true;btn.textContent="Sedang membuat cerita...";
+ readProductionSettings();
+ const btn=$("generate");btn.disabled=true;btn.textContent="Sedang membuat cerita...";
  setStatus("Menghubungi AI untuk membuat ide, naskah, karakter, dan storyboard...", "loading");
  try{
   const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"generate-story",genre:CONFIG.genre,language:CONFIG.language,duration_seconds:CONFIG.duration,visual_style:CONFIG.visualStyle,title:$("title").value.trim(),premise:$("customIdea").value.trim()})});
@@ -76,7 +80,8 @@ async function generateWithAI(){
  }catch(err){setStatus("Gagal membuat cerita AI: "+err.message,"error")}
  finally{btn.disabled=false;btn.textContent="✦ Buat cerita + storyboard gratis"}
 }
-$("generate").addEventListener("click",generateWithAI);\n$("genre").addEventListener("change",readProductionSettings);\n$("language").addEventListener("change",readProductionSettings);
+$("generate").addEventListener("click",generateWithAI);
+$("genre").addEventListener("change",readProductionSettings);\n$("language").addEventListener("change",readProductionSettings);
 $("make").addEventListener("click",()=>{
  const t=$("script").value.trim();if(!t){setStatus("Masukkan cerita atau gunakan tombol AI untuk membuat cerita otomatis.","warning");return}
  const chunks=t.split(/(?<=[.!?])\s+|\n+/).map(x=>x.trim()).filter(Boolean).slice(0,8);
