@@ -95,7 +95,14 @@ jobs:
             })
           });
           const voice = await voiceResponse.json();
-          console.log("Voice:", JSON.stringify({ ok: voiceResponse.ok, model: voice.model, sample_rate: voice.sample_rate, audio_bytes_base64: voice.audio_base64?.length || 0 }));
-          if (!voiceResponse.ok || !voice.audio_base64) throw new Error("Gemini TTS smoke test failed.");
+          console.log("Voice:", JSON.stringify({ ok: voiceResponse.ok, error: voice.error, model: voice.model, sample_rate: voice.sample_rate, audio_bytes_base64: voice.audio_base64?.length || 0 }));
+          const imageResponse = await fetch(endpoint, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "generate-image", prompt: "A cinematic deep blue ocean underwater scene with a humpback whale, vertical 9:16, realistic lighting." })
+          });
+          const image = await imageResponse.json();
+          console.log("Image:", JSON.stringify({ ok: imageResponse.ok, model: image.model, mime_type: image.mime_type, image_bytes_base64: image.image_base64?.length || 0, error: image.error }));
           if (!storyboardResponse.ok || !storyboard.scenes?.length || total !== 30) throw new Error("Storyboard generation or exact 30-second timing failed.");
+          if (!voiceResponse.ok || !voice.audio_base64) throw new Error("Gemini TTS smoke test failed.");
+          if (!imageResponse.ok || !image.image_base64) throw new Error("Gemini image-generation smoke test failed.");
           NODE
