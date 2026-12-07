@@ -1,0 +1,14 @@
+{
+  "name": "samoedra-animation-lab",
+  "version": "0.2.0",
+  "private": true,
+  "description": "SAMOEDRA ANIMATION LAB Android wrapper",
+  "scripts": {},
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}
