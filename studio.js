@@ -18,3 +18,74 @@ $("speak").addEventListener("click",speakSegments);$("stop").addEventListener("c
 $("visualStyle").addEventListener("change",()=>$("summaryStyle").textContent=$("visualStyle").value);
 $("downloadProject").addEventListener("click",()=>{const project={app:"SAMOEDRA AI SHORTS STUDIO",version:"1.1",category:$("category").value,topic:$("topic").value,language:$("language").value,duration:$("duration").value,visual_style:$("visualStyle").value,script:$("script").value,script_details:scriptDetails,storyboard,research:researchItems.map(x=>({title:x.title,channel:x.channelTitle,views:x.viewCount,publishedAt:x.publishedAt,url:x.url})),created_at:new Date().toISOString()};const blob=new Blob([JSON.stringify(project,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="samoedra-shorts-project.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)});
 status("researchStatus","Siap. Pilih kategori untuk memulai riset.","info");
+
+
+// Browser-based storyboard renderer. Produces a real WebM video from animated
+// scene cards; it does not claim to generate photorealistic AI images or MP4.
+function renderVisualFrame(ctx,w,h,scene,index,total,t,duration){
+ const style=$("visualStyle").value.toLowerCase(),p=Math.min(1,t/Math.max(.1,duration)),seed=index*37+11;
+ const palettes=style.includes("realistis")?["#17212b","#52616b","#d6a76a"]:style.includes("3d")?["#101b39","#334c79","#8ed8ff"]:style.includes("anime")?["#160e35","#522d75","#ffb5df"]:style.includes("horor")?["#080b12","#252638","#bd6b85"]:style.includes("dokumenter")?["#152a2d","#496c63","#e2c58c"]:["#10182d","#344d70","#75d8ca"];
+ const title=scene.title||(( $("language").value==="English"?"Scene ":"Adegan ")+(index+1));
+ const caption=scene.narration||scene.description||title;
+ const prompt=(scene.visual_prompt||"").toLowerCase();
+ const isWater=/laut|air|ocean|sea|river|sungai/.test(prompt+" "+caption.toLowerCase());
+ const isSpace=/planet|galaksi|space|bintang|angkasa/.test(prompt+" "+caption.toLowerCase());
+ ctx.clearRect(0,0,w,h);ctx.save();
+ const g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,palettes[0]);g.addColorStop(.58,palettes[1]);g.addColorStop(1,"#080d18");ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+ const glowX=w*(.5+Math.sin(t*.5+seed)*.12),glowY=h*(.35+Math.cos(t*.4+seed)*.04);
+ const glow=ctx.createRadialGradient(glowX,glowY,8,glowX,glowY,w*.55);glow.addColorStop(0,palettes[2]+"66");glow.addColorStop(1,palettes[2]+"00");ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+ for(let i=0;i<52;i++){const x=(i*139+Math.sin(t*.8+i)*28+seed*13)%w,y=(i*227+Math.cos(t*.6+i)*30)%(h*.7);ctx.globalAlpha=.18+.5*Math.abs(Math.sin(t*1.2+i));ctx.fillStyle=palettes[2];ctx.beginPath();ctx.arc(x,y,2+i%4,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
+ if(isWater){for(let i=0;i<12;i++){const y=h*(.48+i*.035)+Math.sin(t*1.4+i)*12;ctx.strokeStyle=palettes[2];ctx.globalAlpha=.28;ctx.lineWidth=3;ctx.beginPath();for(let x=0;x<=w;x+=20){const yy=y+Math.sin(x*.018+t*1.8+i)*9; if(x===0)ctx.moveTo(x,yy);else ctx.lineTo(x,yy)}ctx.stroke()}ctx.globalAlpha=1}
+ else if(isSpace){for(let i=0;i<4;i++){ctx.strokeStyle=palettes[2];ctx.globalAlpha=.25;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(w*.5,h*.42,110+i*48,32+i*15,t*.08+i,0,Math.PI*2);ctx.stroke()}ctx.globalAlpha=1;ctx.fillStyle=palettes[2];ctx.beginPath();ctx.arc(w*.5,h*.42,65+Math.sin(t)*4,0,Math.PI*2);ctx.fill()}
+ else{
+  // Layered landscape plus a moving foreground subject silhouette.
+  for(let layer=0;layer<3;layer++){ctx.fillStyle=["#0b1223","#101b30","#17253b"][layer];ctx.beginPath();ctx.moveTo(0,h*.68+layer*65);for(let x=0;x<=w+20;x+=20){const y=h*(.55+layer*.09)+Math.sin(x*.009+seed+layer)*45+Math.cos(x*.017+layer)*22;ctx.lineTo(x,y)}ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fill()}
+  const cx=w*(.5+Math.sin(t*1.1+index)*.07),cy=h*.68+Math.sin(t*2.2)*12,scale=1+p*.08;
+  ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+  ctx.fillStyle=style.includes("2d")?"#111827":"#0a1020";ctx.beginPath();ctx.moveTo(-58,-110);ctx.lineTo(-75,35);ctx.lineTo(-28,65);ctx.lineTo(0,45);ctx.lineTo(28,65);ctx.lineTo(75,35);ctx.lineTo(58,-110);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#e6b9a5";ctx.beginPath();ctx.arc(0,-145,38,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=palettes[2];ctx.fillRect(-28,-153,18,6);ctx.fillRect(10,-153,18,6);
+  ctx.strokeStyle=palettes[2];ctx.lineWidth=12;ctx.lineCap="round";const swing=Math.sin(t*4+index)*24;ctx.beginPath();ctx.moveTo(-38,-85);ctx.lineTo(-72-swing,-8);ctx.moveTo(38,-85);ctx.lineTo(72+swing,-8);ctx.stroke();
+  ctx.restore();
+ }
+ // Header and subtitle captions, all rendered into the vertical video.
+ ctx.fillStyle="rgba(4,9,20,.58)";ctx.fillRect(38,48,w-76,100);ctx.fillStyle=palettes[2];ctx.fillRect(38,48,7,100);
+ ctx.textAlign="left";ctx.fillStyle="#fff";ctx.font="700 25px system-ui";ctx.fillText(($("language").value==="English"?"SHORTS STORY":"CERITA SHORTS"),64,91);
+ ctx.fillStyle="#d9e7f5";ctx.font="500 20px system-ui";ctx.fillText((index+1)+" / "+total,64,124);
+ ctx.fillStyle="rgba(3,8,18,.82)";ctx.beginPath();ctx.roundRect(38,h*.79,w-76,h*.15,20);ctx.fill();
+ ctx.textAlign="center";ctx.fillStyle="#fff";ctx.font="700 27px system-ui";
+ const words=String(caption).split(/\s+/);let line="",lines=[],maxW=w-120;
+ for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxW&&line){lines.push(line);line=word}else line=test}
+ if(line)lines.push(line);const shown=lines.slice(0,3),lineH=36,startY=h*.845-(shown.length-1)*lineH/2;
+ shown.forEach((x,i)=>ctx.fillText(x,startY? w/2:w/2,startY+i*lineH));
+ ctx.fillStyle="rgba(255,255,255,.22)";ctx.fillRect(38,h*.96,w-76,6);ctx.fillStyle=palettes[2];ctx.fillRect(38,h*.96,(w-76)*p,6);
+ ctx.restore();
+}
+function downloadRenderedBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)}
+$("renderVideo").addEventListener("click",async()=>{
+ if(!storyboard.length){status("renderStatus","Buat storyboard terlebih dahulu.","warning");return}
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){status("renderStatus","Browser ini belum mendukung perekaman video. Gunakan Chrome versi terbaru.","error");return}
+ const button=$("renderVideo");button.disabled=true;status("renderStatus","Menyiapkan video vertikal dari storyboard...","loading");
+ try{
+  const canvas=document.createElement("canvas");canvas.width=720;canvas.height=1280;
+  const ctx=canvas.getContext("2d");if(!ctx)throw Error("Canvas tidak tersedia.");
+  const stream=canvas.captureStream(25),mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(x=>MediaRecorder.isTypeSupported(x));
+  if(!mime)throw Error("Format WebM tidak didukung browser ini.");
+  const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000}),chunks=[];
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=()=>reject(Error("Perekaman video gagal."))});
+  const durations=storyboard.map(s=>Math.max(2,Math.min(12,Number(s.duration_seconds)||5))),total=durations.reduce((a,b)=>a+b,0);
+  let elapsed=0;recorder.start(250);
+  for(let i=0;i<storyboard.length;i++){
+   const scene=storyboard[i],duration=durations[i],start=performance.now();
+   await new Promise(resolve=>{const frame=now=>{const t=Math.min(duration,(now-start)/1000);renderVisualFrame(ctx,canvas.width,canvas.height,scene,i,storyboard.length,t,duration);const pct=Math.round((elapsed+t)/total*100);$("renderProgress").textContent="Merender adegan "+(i+1)+" dari "+storyboard.length+" • "+pct+"%";if(t<duration)requestAnimationFrame(frame);else{elapsed+=duration;resolve()}};requestAnimationFrame(frame)});
+  }
+  recorder.stop();await stopped;stream.getTracks().forEach(track=>track.stop());
+  const blob=new Blob(chunks,{type:mime});if(!blob.size)throw Error("File video kosong.");
+  const videoUrl=URL.createObjectURL(blob);$("videoPreview").src=videoUrl;$("videoPreviewWrap").hidden=false;
+  downloadRenderedBlob(blob,"samoedra-shorts.webm");
+  status("renderStatus","Video berhasil dirender dan diunduh dalam format WebM. Audio narasi belum tertanam; gunakan pemutar voice-over untuk mendengarkan narasi.","success");
+  $("renderProgress").textContent="Selesai • "+Math.round(total)+" detik • 720 × 1280 • WebM";
+ }catch(e){status("renderStatus","Render gagal: "+e.message,"error");$("renderProgress").textContent="Render belum selesai."}
+ finally{button.disabled=false}
+});
