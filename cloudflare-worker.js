@@ -13,7 +13,7 @@ if(action==="generate-voice"){
  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}})});
  const d=await r.json();if(!r.ok)return json({error:d.error?.message||"Gemini TTS gagal. Periksa akses model dan kuota."},502);
  const part=d.candidates?.[0]?.content?.parts?.find(p=>p.inlineData?.data);if(!part)return json({error:"Model TTS tidak mengembalikan audio."},502);
- const mime=part.inlineData.mimeType||"audio/L16;rate=24000";const rateMatch=mime.match(/rate=(\\d+)/i);return json({audio_base64:part.inlineData.data,mime_type:mime,sample_rate:rateMatch?Number(rateMatch[1]):24000,channels:1,voice,model});
+ const mime=part.inlineData.mimeType||"audio/L16;rate=24000";const rateMatch=mime.match(/rate=(\d+)/i);return json({audio_base64:part.inlineData.data,mime_type:mime,sample_rate:rateMatch?Number(rateMatch[1]):24000,channels:1,voice,model});
 }
 if(action==="generate-image"){
  const prompt=String(input.prompt||"").trim().slice(0,1800);if(!prompt)return json({error:"Prompt visual kosong."},400);
