@@ -41,3 +41,11 @@ Versi ini belum memiliki AI generatif untuk membuat gambar/karakter atau video d
 - Saat memilih ide, topik dan sudut pandang otomatis diteruskan ke generator naskah.
 - Generator naskah kini menampilkan judul, hook, estimasi durasi, catatan verifikasi, dan sumber yang disarankan. Sumber dan fakta tetap wajib diperiksa manusia sebelum publikasi.
 - Worker mendukung action `analyze-youtube`; deploy ulang Cloudflare Worker setelah perubahan `cloudflare-worker.js`. Workflow GitHub Actions membutuhkan secret yang sudah dikonfigurasi: `GEMINI_API_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, serta `YOUTUBE_API_KEY` untuk riset YouTube.
+
+
+## Deploy otomatis Cloudflare dari GitHub
+Untuk menjalankan workflow deploy Worker, tambahkan dua secret di **GitHub repository → Settings → Secrets and variables → Actions → New repository secret**:
+- `CLOUDFLARE_API_TOKEN` — token Cloudflare dengan izin edit/deploy Workers untuk akun yang benar.
+- `CLOUDFLARE_ACCOUNT_ID` — Account ID Cloudflare.
+
+Kedua nilai ini harus tersedia sebagai **GitHub Actions repository secrets**; menyimpannya hanya di Cloudflare Worker tidak membuatnya tersedia bagi GitHub Actions. `GEMINI_API_KEY` dan `YOUTUBE_API_KEY` boleh tetap disimpan sebagai Worker secrets di dashboard Cloudflare. Jangan menaruh token rahasia di source code atau membagikannya lewat chat.
