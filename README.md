@@ -20,3 +20,15 @@ Workflow GitHub Actions membangun APK debug. Buka tab Actions, pilih workflow **
 
 ## Batasan yang perlu diketahui
 Versi ini belum memiliki AI generatif untuk membuat gambar/karakter atau video dari prompt. Render video saat ini menyusun kartu adegan dari teks dan menghasilkan WebM, bukan MP4. Fitur lokal tidak memakai API berbayar. Integrasi AI eksternal memerlukan layanan/model yang tersedia dan dapat memiliki batas gratis atau biaya.
+
+
+## Generator Fakta Menarik 39 Detik (Gemini)
+- Buka `fakta.html` dari halaman utama.
+- Generator meminta Gemini membuat hook, narasi, 6 adegan, prompt visual, dan daftar sumber.
+- Durasi storyboard divalidasi agar totalnya 39 detik.
+- AI hanya membuat naskah dan storyboard; pembuatan gambar AI dan ekspor video final 39 detik belum termasuk pada fitur ini.
+- Sebelum digunakan, deploy `cloudflare-worker.js` memakai `wrangler.toml` ke Cloudflare Workers.
+- Di Cloudflare Worker → Settings → Variables and Secrets, tambahkan `GEMINI_API_KEY` sebagai **Secret**. Jangan pernah menaruh API key di `app.js`, `fakta.js`, atau `ai-config.js`.
+- Setelah Worker aktif, isi `window.SAMOEDRA_AI_ENDPOINT` di `ai-config.js` dengan URL Worker, misalnya `https://samoedra-ai.<akun>.workers.dev`.
+- Model default Worker adalah `gemini-2.5-flash`; dapat diubah melalui variable Worker `GEMINI_MODEL` jika model lain tersedia untuk akun.
+- Kuota gratis, ketersediaan model, dan batas penggunaan mengikuti kebijakan Google AI Studio/Gemini API. AI-generated facts and sources must be checked before publication.
