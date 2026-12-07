@@ -17,7 +17,7 @@ function emotionSettings(){const e=$("emotion").value;return e==="dramatic"?{rat
 function speakSegments(){if(!synth){status("voiceStatus","Browser ini tidak mendukung text-to-speech.","error");return}const text=$("script").value.trim();if(!text){status("voiceStatus","Buat naskah terlebih dahulu.","warning");return}synth.cancel();const lang=$("language").value==="English"?"en-US":"id-ID",base=Number($("voiceRate").value),pitch=Number($("voicePitch").value),emotion=emotionSettings(),chosen=synth.getVoices().find(v=>v.name===$("voiceSelect").value);const parts=text.match(/[^.!?…]+[.!?…]*/g)||[text];let index=0;function next(){if(index>=parts.length){status("voiceStatus","Pemutaran narasi selesai.","success");return}const part=parts[index++].trim();if(!part){next();return}const u=new SpeechSynthesisUtterance(part);u.lang=lang;if(chosen)u.voice=chosen;const emphatic=/[!?]/.test(part),pause=/[,;:]$/.test(part);u.rate=Math.max(.65,Math.min(1.4,base*emotion.rate*(emphatic?1.06:pause?.92:1)));u.pitch=Math.max(.7,Math.min(1.4,pitch*emotion.pitch*(emphatic?1.04:1)));u.onend=()=>setTimeout(next,pause?300:/[.!?…]$/.test(part)?450:120);u.onerror=()=>next();synth.speak(u)}status("voiceStatus","Membawakan narasi per kalimat dengan variasi tempo dan jeda...","loading");next()}
 $("speak").addEventListener("click",speakSegments);$("stop").addEventListener("click",()=>{if(synth)synth.cancel();status("voiceStatus","Narasi dihentikan.")});
 $("visualStyle").addEventListener("change",()=>$("summaryStyle").textContent=$("visualStyle").value);
-$("downloadProject").addEventListener("click",()=>{const project={app:"SAMOEDRA AI SHORTS STUDIO",version:"1.1",category:$("category").value,topic:$("topic").value,language:$("language").value,duration:$("duration").value,visual_style:$("visualStyle").value,script:$("script").value,script_details:scriptDetails,storyboard,research:researchItems.map(x=>({title:x.title,channel:x.channelTitle,views:x.viewCount,publishedAt:x.publishedAt,url:x.url})),created_at:new Date().toISOString()};const blob=new Blob([JSON.stringify(project,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="samoedra-shorts-project.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)});
+$("downloadProject").addEventListener("click",()=>{const project={app:"SAMOEDRA AI SHORTS STUDIO",version:"1.1",category:$("category").value,topic:$("topic").value,language:$("language").value,duration:$("duration").value,visual_style:$("visualStyle").value,script:$("script").value,script_details:scriptDetails,storyboard,research:researchItems.map(x=>({title:x.title,channel:x.channelTitle,views:x.viewCount,publishedAt:x.publishedAt,url:x.url})),created_at:new Date().toISOString()};const blob=new Blob([JSON.stringify(project,null,2)],{type:"application/json"});downloadFileBlob(blob,"samoedra-shorts-project.json")});
 status("researchStatus","Siap. Pilih kategori untuk memulai riset.","info");
 
 
@@ -66,7 +66,16 @@ function renderVisualFrame(ctx,w,h,scene,index,total,t,duration){
  ctx.restore();
 }
 async function preloadSceneImages(){const jobs=storyboard.filter(s=>s.imageData).map(s=>new Promise((resolve,reject)=>{const img=awaitImageCache(s.imageData);if(img.complete&&img.naturalWidth)return resolve();img.onload=()=>resolve();img.onerror=()=>reject(Error("Salah satu gambar AI gagal dimuat."))}));await Promise.all(jobs)}
-function downloadRenderedBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)}
+function downloadFileBlob(blob,name){
+ const bridge=window.SamoedraAndroid;
+ if(bridge&&typeof bridge.startSaveFile==="function"&&typeof bridge.appendSaveFileChunk==="function"&&typeof bridge.finishSaveFile==="function"&&typeof FileReader!=="undefined"){
+  const reader=new FileReader();
+  reader.onload=()=>{try{const data=String(reader.result||"").split(",")[1]||"";bridge.startSaveFile(name,blob.type||"application/octet-stream");const chunkSize=256*1024;for(let i=0;i<data.length;i+=chunkSize)bridge.appendSaveFileChunk(data.slice(i,i+chunkSize));bridge.finishSaveFile()}catch(error){status("renderStatus","Gagal menyimpan file ke Android: "+error.message,"error")}};
+  reader.onerror=()=>status("renderStatus","Gagal membaca file hasil produksi.","error");
+  reader.readAsDataURL(blob);return;
+ }
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)
+}
 $("renderVideo").addEventListener("click",async()=>{
  if(!storyboard.length){status("renderStatus","Buat storyboard terlebih dahulu.","warning");return}
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){status("renderStatus","Browser ini belum mendukung perekaman video. Gunakan Chrome versi terbaru.","error");return}
@@ -88,7 +97,7 @@ $("renderVideo").addEventListener("click",async()=>{
   recorder.stop();await stopped;stream.getTracks().forEach(track=>track.stop());if(audioContext)await audioContext.close();
   const blob=new Blob(chunks,{type:mime});if(!blob.size)throw Error("File video kosong.");
   const videoUrl=URL.createObjectURL(blob);$("videoPreview").src=videoUrl;$("videoPreviewWrap").hidden=false;
-  const isMp4=mime.startsWith("video/mp4");downloadRenderedBlob(blob,isMp4?"samoedra-shorts.mp4":"samoedra-shorts.webm");
+  const isMp4=mime.startsWith("video/mp4");downloadFileBlob(blob,isMp4?"samoedra-shorts.mp4":"samoedra-shorts.webm");
   status("renderStatus","Video berhasil dibuat dengan audio voice-over. Format: "+(isMp4?"MP4":"WebM (browser ini belum mendukung ekspor MP4 langsung)")+".","success");
   $("renderProgress").textContent="Selesai • "+Math.round(total)+" detik • 1080 × 1920 • "+(isMp4?"MP4":"WebM");
  }catch(e){status("renderStatus","Render gagal: "+e.message,"error");$("renderProgress").textContent="Render belum selesai."}
