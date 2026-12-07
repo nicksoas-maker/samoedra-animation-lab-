@@ -1,0 +1,8 @@
+{
+  "appId": "com.samoedra.animationlab",
+  "appName": "SAMOEDRA ANIMATION LAB",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
