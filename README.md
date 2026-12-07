@@ -5,8 +5,8 @@ Studio mobile-first untuk riset ide, penulisan naskah, storyboard, voice-over, v
 ## Website dan Android
 
 - Website: https://nicksoas-maker.github.io/samoedra-animation-lab-/
-- APK Android: unduh artifact `samoedra-animation-lab-debug-apk` dari workflow **Build SAMOEDRA Android APK** di tab Actions repository ini.
-- APK yang berhasil dibangun pada 7 Desember 2026 tersedia di [GitHub Actions run](https://github.com/nicksoas-maker/samoedra-animation-lab-/actions/runs/47820179198). Unduh artifact ZIP, ekstrak, lalu pasang `app-debug.apk`.
+- APK Android: unduh artifact `samoedra-animation-lab-debug-apk` dari workflow **Build SAMOEDRA Android APK** di tab Actions repository ini. APK membuka studio web SAMOEDRA yang sama melalui WebView; ekspor video dan JSON di Android disimpan ke folder `Download/SAMOEDRA`.
+- APK terbaru berhasil dibangun pada 7 Desember 2026 tersedia di [GitHub Actions run](https://github.com/nicksoas-maker/samoedra-animation-lab-/actions/runs/47822529140). Unduh artifact ZIP, ekstrak, lalu pasang `app-debug.apk`.
 
 ## Alur produksi
 
