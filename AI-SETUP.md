@@ -21,9 +21,9 @@ Setelah ketiga secret tersimpan:
 1. Buka tab **Actions** di repository.
 2. Pilih workflow **Deploy SAMOEDRA AI Worker**.
 3. Tekan **Run workflow** dan tunggu sampai status hijau.
-4. Worker akan dipublikasikan dengan nama `samoedra-ai`. URL umumnya berbentuk `https://samoedra-ai.<subdomain-akun>.workers.dev`.
+4. Worker akan dipublikasikan dengan nama `samoedra-animation-lab`. URL umumnya berbentuk `https://samoedra-animation-lab.nicksoas.workers.dev`.
 5. Buka file `ai-config.js` di GitHub, isi URL Worker yang benar:
-   `window.SAMOEDRA_AI_ENDPOINT = "https://samoedra-ai.SUBDOMAIN.workers.dev";`
+   `window.SAMOEDRA_AI_ENDPOINT = "https://samoedra-animation-lab.nicksoas.workers.dev";`
    Ganti SUBDOMAIN dengan subdomain Workers akun Cloudflare, lalu commit perubahan.
 
 Jika belum memiliki subdomain Workers, Cloudflare mungkin meminta aktivasi domain Workers.dev di dashboard. URL tidak bisa ditebak sebelum akun Cloudflare diketahui.
