@@ -132,10 +132,16 @@ function drawFrame(ctx,w,h,scene,index,total,elapsed,duration){
  const aura=ctx.createRadialGradient(hx,hy,10,hx,hy,245);aura.addColorStop(0,pal[2]+"66");aura.addColorStop(1,pal[2]+"00");ctx.fillStyle=aura;ctx.fillRect(hx-250,hy-250,500,500);
  // Character action is derived from each scene prompt/narration.
  const actionText=((scene.prompt||"")+" "+(scene.description||"")).toLowerCase();
- const isRun=/run|running|lari|berlari|chase|mengejar/.test(actionText);
- const isJump=/jump|leap|melompat|terbang|fly/.test(actionText);
- const isAttack=/attack|slash|fight|strike|serang|menyerang|tebas|bertarung/.test(actionText);
- const isWalk=/walk|walking|jalan|berjalan|approach|mendekat/.test(actionText);
+ const explicitRun=/run|running|lari|berlari|chase|mengejar/.test(actionText);
+ const explicitJump=/jump|leap|melompat|terbang|fly/.test(actionText);
+ const explicitAttack=/attack|slash|fight|strike|serang|menyerang|tebas|bertarung/.test(actionText);
+ const explicitWalk=/walk|walking|jalan|berjalan|approach|mendekat/.test(actionText);
+ // Give every storyboard shot a distinct default action when its prompt is only descriptive.
+ const hasExplicitAction=explicitRun||explicitJump||explicitAttack||explicitWalk;
+ const isRun=explicitRun||(!hasExplicitAction&&(index===1||index===2));
+ const isJump=explicitJump||(!hasExplicitAction&&index===2);
+ const isAttack=explicitAttack||(!hasExplicitAction&&index===3);
+ const isWalk=explicitWalk||(!hasExplicitAction&&index===1);
  const cycle=elapsed*(isRun?10:isWalk?5:3.4);
  const stride=Math.sin(cycle);
  const jumpLift=isJump?Math.abs(Math.sin(elapsed*3.2))*48:0;
