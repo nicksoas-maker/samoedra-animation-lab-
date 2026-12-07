@@ -22,7 +22,7 @@ status("researchStatus","Siap. Pilih kategori untuk memulai riset.","info");
 
 // Browser-based storyboard renderer. Produces a real WebM video from animated
 // scene cards; it does not claim to generate photorealistic AI images or MP4.
-function renderVisualFrame(ctx,w,h,scene,index,total,t,duration){
+const imageCache=new Map();function awaitImageCache(src){if(!imageCache.has(src)){const img=new Image();img.src=src;imageCache.set(src,img)}return imageCache.get(src)}\nfunction renderVisualFrame(ctx,w,h,scene,index,total,t,duration){
  const style=$("visualStyle").value.toLowerCase(),p=Math.min(1,t/Math.max(.1,duration)),seed=index*37+11;
  const palettes=style.includes("realistis")?["#17212b","#52616b","#d6a76a"]:style.includes("3d")?["#101b39","#334c79","#8ed8ff"]:style.includes("anime")?["#160e35","#522d75","#ffb5df"]:style.includes("horor")?["#080b12","#252638","#bd6b85"]:style.includes("dokumenter")?["#152a2d","#496c63","#e2c58c"]:["#10182d","#344d70","#75d8ca"];
  const title=scene.title||(( $("language").value==="English"?"Scene ":"Adegan ")+(index+1));
@@ -30,7 +30,7 @@ function renderVisualFrame(ctx,w,h,scene,index,total,t,duration){
  const prompt=(scene.visual_prompt||"").toLowerCase();
  const isWater=/laut|air|ocean|sea|river|sungai/.test(prompt+" "+caption.toLowerCase());
  const isSpace=/planet|galaksi|space|bintang|angkasa/.test(prompt+" "+caption.toLowerCase());
- ctx.clearRect(0,0,w,h);ctx.save();
+ ctx.clearRect(0,0,w,h);ctx.save();\n if(scene.imageData){const img=awaitImageCache(scene.imageData);if(img&&img.complete&&img.naturalWidth){const scale=Math.max(w/img.width,h/img.height)*(1+p*.06),iw=img.width*scale,ih=img.height*scale;ctx.drawImage(img,(w-iw)/2,(h-ih)/2,iw,ih)}}
  const g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,palettes[0]);g.addColorStop(.58,palettes[1]);g.addColorStop(1,"#080d18");ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
  const glowX=w*(.5+Math.sin(t*.5+seed)*.12),glowY=h*(.35+Math.cos(t*.4+seed)*.04);
  const glow=ctx.createRadialGradient(glowX,glowY,8,glowX,glowY,w*.55);glow.addColorStop(0,palettes[2]+"66");glow.addColorStop(1,palettes[2]+"00");ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
@@ -69,23 +69,52 @@ $("renderVideo").addEventListener("click",async()=>{
  try{
   const canvas=document.createElement("canvas");canvas.width=720;canvas.height=1280;
   const ctx=canvas.getContext("2d");if(!ctx)throw Error("Canvas tidak tersedia.");
-  const stream=canvas.captureStream(25),mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(x=>MediaRecorder.isTypeSupported(x));
+  const stream=canvas.captureStream(25);let audioContext=null,audioSource=null,audioDestination=null;if(generatedVoiceBuffer){audioContext=new AudioContext();await audioContext.resume();audioDestination=audioContext.createMediaStreamDestination();audioSource=audioContext.createBufferSource();audioSource.buffer=generatedVoiceBuffer;audioSource.connect(audioDestination);audioDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track))}const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(x=>MediaRecorder.isTypeSupported(x));
   if(!mime)throw Error("Format WebM tidak didukung browser ini.");
   const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000}),chunks=[];
   recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=()=>reject(Error("Perekaman video gagal."))});
   const durations=storyboard.map(s=>Math.max(2,Math.min(12,Number(s.duration_seconds)||5))),total=durations.reduce((a,b)=>a+b,0);
-  let elapsed=0;recorder.start(250);
+  let elapsed=0;recorder.start(250);if(audioSource)audioSource.start();
   for(let i=0;i<storyboard.length;i++){
    const scene=storyboard[i],duration=durations[i],start=performance.now();
    await new Promise(resolve=>{const frame=now=>{const t=Math.min(duration,(now-start)/1000);renderVisualFrame(ctx,canvas.width,canvas.height,scene,i,storyboard.length,t,duration);const pct=Math.round((elapsed+t)/total*100);$("renderProgress").textContent="Merender adegan "+(i+1)+" dari "+storyboard.length+" • "+pct+"%";if(t<duration)requestAnimationFrame(frame);else{elapsed+=duration;resolve()}};requestAnimationFrame(frame)});
   }
-  recorder.stop();await stopped;stream.getTracks().forEach(track=>track.stop());
+  recorder.stop();await stopped;stream.getTracks().forEach(track=>track.stop());if(audioContext)await audioContext.close();
   const blob=new Blob(chunks,{type:mime});if(!blob.size)throw Error("File video kosong.");
   const videoUrl=URL.createObjectURL(blob);$("videoPreview").src=videoUrl;$("videoPreviewWrap").hidden=false;
   downloadRenderedBlob(blob,"samoedra-shorts.webm");
-  status("renderStatus","Video berhasil dirender dan diunduh dalam format WebM. Audio narasi belum tertanam; gunakan pemutar voice-over untuk mendengarkan narasi.","success");
+  status("renderStatus","Video berhasil dirender dan diunduh dalam format WebM. Voice-over AI akan tertanam bila sudah dibuat.","success");
   $("renderProgress").textContent="Selesai • "+Math.round(total)+" detik • 720 × 1280 • WebM";
  }catch(e){status("renderStatus","Render gagal: "+e.message,"error");$("renderProgress").textContent="Render belum selesai."}
  finally{button.disabled=false}
+});
+
+let generatedVoiceUrl="",generatedVoiceBuffer=null;
+$("generateVisuals").addEventListener("click",async()=>{
+ if(!storyboard.length){status("visualStatus","Buat storyboard terlebih dahulu.","warning");return}
+ const b=$("generateVisuals");b.disabled=true;
+ try{for(let i=0;i<storyboard.length;i++){
+  status("visualStatus","Membuat gambar AI adegan "+(i+1)+" dari "+storyboard.length+"...","loading");
+  const d=await callAI({action:"generate-image",prompt:storyboard[i].visual_prompt+" Visual style: "+$("visualStyle").value+". Scene: "+storyboard[i].title});
+  storyboard[i].imageData="data:"+(d.mime_type||"image/png")+";base64,"+d.image_base64;
+  const card=$("scenes").querySelectorAll(".scene")[i];if(card){let img=card.querySelector("img.scene-image");if(!img){img=document.createElement("img");img.className="scene-image";img.alt="Visual adegan "+(i+1);card.prepend(img)}img.src=storyboard[i].imageData}
+ }status("visualStatus","Semua gambar AI selesai dibuat. Gambar akan digunakan saat render video.","success")}
+ catch(e){status("visualStatus","Gagal membuat gambar: "+e.message+" Periksa akses model gambar, kuota, dan billing Gemini.","error")}
+ finally{b.disabled=false}
+});
+function pcm16ToWav(base64,rate=24000){
+ const binary=atob(base64),pcm=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)pcm[i]=binary.charCodeAt(i);
+ const wav=new ArrayBuffer(44+pcm.length),v=new DataView(wav),write=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ write(0,"RIFF");v.setUint32(4,36+pcm.length,true);write(8,"WAVE");write(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);write(36,"data");v.setUint32(40,pcm.length,true);new Uint8Array(wav,44).set(pcm);return wav;
+}
+$("generateVoice").addEventListener("click",async()=>{
+ const text=$("script").value.trim();if(!text){status("aiVoiceStatus","Buat naskah terlebih dahulu.","warning");return}
+ const b=$("generateVoice");b.disabled=true;status("aiVoiceStatus","Gemini sedang membuat voice-over...","loading");
+ try{const d=await callAI({action:"generate-voice",text,language:$("language").value,voice:"Kore",style:"Natural expressive storyteller. Vary pacing, pauses, emphasis and emotional intonation. Sound conversational, not like reading a list."});
+  const wav=pcm16ToWav(d.audio_base64);const audioContext=new AudioContext();generatedVoiceBuffer=await audioContext.decodeAudioData(wav.slice(0));await audioContext.close();
+  generatedVoiceUrl=URL.createObjectURL(new Blob([wav],{type:"audio/wav"}));let audio=$("aiVoicePreview");if(!audio){audio=document.createElement("audio");audio.id="aiVoicePreview";audio.controls=true;$("aiVoiceStatus").after(audio)}audio.src=generatedVoiceUrl;
+  status("aiVoiceStatus","Voice-over AI siap. Audio akan disatukan ke video saat render.","success");
+ }catch(e){generatedVoiceBuffer=null;status("aiVoiceStatus","Voice-over AI gagal: "+e.message+" Periksa akses model TTS dan kuota Gemini.","error")}
+ finally{b.disabled=false}
 });
