@@ -57,3 +57,17 @@ jobs:
           else
             echo "YOUTUBE_API_KEY not configured; YouTube research will report unavailable."
           fi
+      - name: Smoke test Gemini and YouTube API
+        run: |
+          node --input-type=module <<'NODE'
+          const response = await fetch("https://samoedra-animation-lab.nicksoas.workers.dev", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "health-check" })
+          });
+          const data = await response.json();
+          console.log(JSON.stringify(data, null, 2));
+          if (!response.ok || !data.services?.gemini?.ok || !data.services?.youtube?.ok) {
+            throw new Error("Live API smoke test failed. Check GEMINI_API_KEY and YOUTUBE_API_KEY in GitHub Actions secrets.");
+          }
+          NODE
