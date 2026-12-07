@@ -1,6 +1,12 @@
 name: Deploy SAMOEDRA AI Worker
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "cloudflare-worker.js"
+      - "wrangler.toml"
+      - ".github/workflows/deploy-ai-worker.yml"
   workflow_dispatch:
 
 jobs:
