@@ -17,12 +17,13 @@ if(action==="generate-voice"){
 }
 if(action==="generate-image"){
  const prompt=String(input.prompt||"").trim().slice(0,1800);if(!prompt)return json({error:"Prompt visual kosong."},400);
- const model=env.GEMINI_IMAGE_MODEL||"imagen-4.0-generate-001";
- const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":predict?key="+encodeURIComponent(env.GEMINI_API_KEY);
- const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({instances:[{prompt:prompt+" Create one high-quality cinematic vertical 9:16 visual, no lettering, no subtitles, no watermark."}],parameters:{sampleCount:1,aspectRatio:"9:16"}})});
- const d=await r.json();if(!r.ok)return json({error:d.error?.message||"Generasi gambar gagal. Model mungkin tidak tersedia pada akun ini."},502);
- const data=d.predictions?.[0]?.bytesBase64Encoded;if(!data)return json({error:"Model gambar tidak mengembalikan file gambar."},502);
- return json({image_base64:data,mime_type:d.predictions?.[0]?.mimeType||"image/png",model});
+ if(!env.GEMINI_API_KEY)return json({error:"Secret GEMINI_API_KEY belum dipasang."},503);
+ const model=env.GEMINI_IMAGE_MODEL||"gemini-3.1-flash-image";
+ const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(env.GEMINI_API_KEY);
+ const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(90000),body:JSON.stringify({contents:[{parts:[{text:prompt+" Create one cinematic vertical 9:16 still image. No lettering, subtitles, logos, or watermark."}]}],generationConfig:{responseModalities:["TEXT","IMAGE"],imageConfig:{aspectRatio:"9:16"}}})});
+ const d=await r.json();if(!r.ok)return json({error:d.error?.message||"Generasi gambar gagal. Periksa akses model dan kuota Gemini."},502);
+ const part=d.candidates?.[0]?.content?.parts?.find(p=>p.inlineData?.data);if(!part)return json({error:"Model Gemini tidak mengembalikan gambar. Coba prompt lain atau periksa akses model gambar."},502);
+ return json({image_base64:part.inlineData.data,mime_type:part.inlineData.mimeType||"image/png",model});
 }
 
 if(action==="search-youtube"){if(!env.YOUTUBE_API_KEY)return json({error:"Riset YouTube langsung belum aktif. Tambahkan secret YOUTUBE_API_KEY pada Cloudflare Worker. Aplikasi tidak akan mengarang jumlah tayangan atau tren."},503);const q=String(input.query||input.category||"").slice(0,150);const relevance=input.language==="English"?"en":"id";const base="https://www.googleapis.com/youtube/v3/";const sr=await fetch(base+"search?part=snippet&type=video&maxResults=12&order=viewCount&relevanceLanguage="+relevance+"&q="+encodeURIComponent(q)+"&key="+encodeURIComponent(env.YOUTUBE_API_KEY));const sd=await sr.json();if(!sr.ok)return json({error:sd.error?.message||"Pencarian YouTube gagal."},502);const ids=(sd.items||[]).map(x=>x.id?.videoId).filter(Boolean);if(!ids.length)return json({items:[],note:"Tidak ada hasil."});const vr=await fetch(base+"videos?part=snippet,statistics&id="+ids.join(",")+"&key="+encodeURIComponent(env.YOUTUBE_API_KEY));const vd=await vr.json();if(!vr.ok)return json({error:vd.error?.message||"Gagal mengambil statistik video."},502);const items=(vd.items||[]).map(v=>({title:v.snippet?.title||"",description:(v.snippet?.description||"").slice(0,240),channelTitle:v.snippet?.channelTitle||"",publishedAt:v.snippet?.publishedAt||"",viewCount:Number(v.statistics?.viewCount||0),url:"https://www.youtube.com/watch?v="+v.id})).sort((a,b)=>b.viewCount-a.viewCount);return json({items,disclaimer:"Diurutkan berdasarkan tayangan video. Ini bukan volume pencarian kata kunci atau jaminan tren."})}
