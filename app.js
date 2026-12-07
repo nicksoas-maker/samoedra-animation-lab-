@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 let scenes=[];
 const CONFIG={genre:"Fantasy",language:"Indonesian",duration:30,visualStyle:"Anime cinematic"};
-function readProductionSettings(){CONFIG.genre=$("genre")?.value||"Fantasy";CONFIG.language=$("language")?.value||"Both";}
+function readProductionSettings(){CONFIG.genre=$("genre")?.value||"Fantasy";CONFIG.language=$("language")?.value||"Indonesian";}
 const endpoint=()=>String(window.SAMOEDRA_AI_ENDPOINT||"").trim();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function setStatus(message,type="info"){const el=$("aiStatus");el.textContent=message;el.dataset.type=type}
@@ -51,10 +51,10 @@ function generateLocalStory(){
   ["At the final moment, "+e.en+".","Pada saat terakhir, "+e.id+"."]
  ];
  if(customIdea){pairs[0]=[customIdea,customIdea];pairs[1]=[h.id+" discovers a secret connected to: "+customIdea,h.id+" menemukan rahasia yang berkaitan dengan: "+customIdea];}
- const localScenes=pairs.map((pair,i)=>({title:"Scene "+(i+1)+" / Adegan "+(i+1),description:CONFIG.language==="Both"?pair[0]+"\n"+pair[1]:(CONFIG.language==="English"?pair[0]:pair[1]),prompt:"Anime cinematic vertical 9:16, consistent character "+h.id+" ("+h.role+"), "+(i===0?"wide establishing shot":i===4?"emotional heroic finale":"dynamic medium shot")+", dramatic lighting, detailed anime background, "+pair[0],duration_seconds:6}));
+ const localScenes=pairs.map((pair,i)=>({title:(CONFIG.language==="English"?"Scene ":"Adegan ")+(i+1),description:CONFIG.language==="English"?pair[0]:pair[1],prompt:CONFIG.language==="English"?"Cinematic anime vertical 9:16, consistent character "+h.id+" ("+h.role+"), "+(i===0?"wide establishing shot":i===4?"emotional heroic finale":"dynamic medium shot")+", dramatic lighting, detailed anime background, "+pair[0]:"Anime sinematik vertikal 9:16, karakter konsisten "+h.id+" ("+h.idn+"), "+(i===0?"bidikan pembuka lebar":i===4?"akhir heroik emosional":"bidikan medium dinamis")+", pencahayaan dramatis, latar anime detail, "+pair[1],duration_seconds:6}));
  $("title").value=title+" — "+h.id;
- $("storyIdea").value=CONFIG.language==="Both"?pairs[1][0]+"\n"+pairs[1][1]:CONFIG.language==="English"?pairs[1][0]:pairs[1][1];
- $("script").value=pairs.map(x=>CONFIG.language==="Both"?x.join("\n"):CONFIG.language==="English"?x[0]:x[1]).join("\n\n");
+ $("storyIdea").value=CONFIG.language==="English"?pairs[1][0]:pairs[1][1];
+ $("script").value=pairs.map(x=>CONFIG.language==="English"?x[0]:x[1]).join("\n\n");
  scenes=localScenes; normalizeDurations(); $("voiceText").value=scenes.map(s=>s.description).join(" ");
  render(); setStatus("Mode GRATIS aktif: cerita dan storyboard dibuat langsung di perangkat, tanpa API key, billing, atau internet. Ini generator template lokal, bukan AI cloud.","success");
  $("scenes").scrollIntoView({behavior:"smooth",block:"start"});
@@ -86,7 +86,7 @@ $("language").addEventListener("change",readProductionSettings);
 $("make").addEventListener("click",()=>{
  const t=$("script").value.trim();if(!t){setStatus("Masukkan cerita atau gunakan tombol AI untuk membuat cerita otomatis.","warning");return}
  const chunks=t.split(/(?<=[.!?])\s+|\n+/).map(x=>x.trim()).filter(Boolean).slice(0,8);
- scenes=chunks.map((x,i)=>({title:"Adegan "+(i+1),description:x,prompt:"Anime cinematic vertical 9:16. "+x,duration:30/chunks.length}));
+ scenes=chunks.map((x,i)=>({title:(CONFIG.language==="English"?"Scene ":"Adegan ")+(i+1),description:x,prompt:(CONFIG.language==="English"?"Cinematic anime vertical 9:16. ":"Anime sinematik vertikal 9:16. ")+x,duration:30/chunks.length}));
  normalizeDurations();$("voiceText").value=t;render();
 });
 $("add").addEventListener("click",()=>{scenes.push({title:"Adegan baru",description:"",prompt:"Anime cinematic vertical 9:16",duration:5});normalizeDurations();render()});
