@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 let scenes=[];
-const CONFIG={genre:"Fantasy",language:"Both",duration:30,visualStyle:"Anime cinematic"};
+const CONFIG={genre:"Fantasy",language:"Indonesian",duration:30,visualStyle:"Anime cinematic"};
 function readProductionSettings(){CONFIG.genre=$("genre")?.value||"Fantasy";CONFIG.language=$("language")?.value||"Both";}
 const endpoint=()=>String(window.SAMOEDRA_AI_ENDPOINT||"").trim();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -42,7 +42,7 @@ function generateLocalStory(){
  readProductionSettings();
  const customIdea=$("customIdea")?.value.trim()||"";
  const h=pick(heroes),t=pick(threats),p=pick(places),e=pick(endings);
- const title=pick(["The Last Ember","Whispers Above","Dawn of the Hidden Flame","Penjaga Senja"]);
+ const title=CONFIG.language==="English"?pick(["The Last Ember","Whispers Above","Dawn of the Hidden Flame"]):pick(["Bara Terakhir","Bisikan di Langit","Fajar Api Tersembunyi","Penjaga Senja"]);
  const pairs=[
   ["A strange silence falls over the world.","Keheningan aneh menyelimuti dunia."],
   [h.id+" discovers that "+t.en+".",h.id+" menemukan bahwa "+t.id+"."],
@@ -75,7 +75,7 @@ async function generateWithAI(){
   $("script").value=data.script||"";
   scenes=data.scenes.slice(0,8).map((s,i)=>({title:s.title||"Adegan "+(i+1),description:s.description||"",prompt:s.visual_prompt||s.prompt||"",duration:Number(s.duration_seconds)||30/Math.min(6,data.scenes.length)}));
   normalizeDurations();$("voiceText").value=scenes.map(s=>s.description).join(" ");
-  render();setStatus("Berhasil! AI membuat cerita anime bilingual dan storyboard 30 detik.", "success");
+  render();setStatus("Berhasil! AI membuat cerita anime dalam "+(CONFIG.language==="English"?"English":"Bahasa Indonesia")+" saja.", "success");
   $("scenes").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(err){setStatus("Gagal membuat cerita AI: "+err.message,"error")}
  finally{btn.disabled=false;btn.textContent="✦ Buat cerita + storyboard gratis"}
@@ -103,7 +103,7 @@ function downloadBlob(blob,name){
  }
  const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)
 }
-$("speak").addEventListener("click",()=>{if(!("speechSynthesis"in window)){setStatus("Suara tidak didukung browser ini.","error");return}speechSynthesis.cancel();const text=$("voiceText").value||scenes.map(s=>s.description).join(". ");const u=new SpeechSynthesisUtterance(text);u.lang="id-ID";speechSynthesis.speak(u)});
+$("speak").addEventListener("click",()=>{if(!("speechSynthesis"in window)){setStatus("Suara tidak didukung browser ini.","error");return}speechSynthesis.cancel();const text=$("voiceText").value||scenes.map(s=>s.description).join(". ");const u=new SpeechSynthesisUtterance(text);u.lang=(($("language")?.value||"Indonesian")==="English")?"en-US":"id-ID";speechSynthesis.speak(u)});
 $("stop").addEventListener("click",()=>{if("speechSynthesis"in window)speechSynthesis.cancel()});
 function wrap(ctx,text,x,y,maxWidth,lineHeight,maxLines=4){ctx.textAlign="center";let line="",n=0;for(const word of String(text||"").split(/\s+/)){const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxWidth&&line){ctx.fillText(line,x,y);line=word;y+=lineHeight;n++;if(n>=maxLines-1)break}else line=test}if(line)ctx.fillText(line,x,y)}
 function drawFrame(ctx,w,h,scene,index,total,elapsed,duration){
