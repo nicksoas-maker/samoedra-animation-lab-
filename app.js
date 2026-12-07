@@ -47,11 +47,11 @@ function generateLocalStory(){
   ["The enemy reveals its true form. "+h.id+" awakens "+h.power+".","Musuh menunjukkan wujud aslinya. "+h.id+" membangkitkan "+h.powerIdn+"."],
   ["At the final moment, "+e.en+".","Pada saat terakhir, "+e.id+"."]
  ];
- const scenes=pairs.map((pair,i)=>({title:"Scene "+(i+1)+" / Adegan "+(i+1),description:CONFIG.language==="Both"?pair[0]+"\n"+pair[1]:(CONFIG.language==="English"?pair[0]:pair[1]),visual_prompt:"Anime cinematic vertical 9:16, consistent character "+h.id+" ("+h.role+"), "+(i===0?"wide establishing shot":i===4?"emotional heroic finale":"dynamic medium shot")+", dramatic lighting, detailed anime background, "+pair[0],duration_seconds:6}));
+ const localScenes=pairs.map((pair,i)=>({title:"Scene "+(i+1)+" / Adegan "+(i+1),description:CONFIG.language==="Both"?pair[0]+"\n"+pair[1]:(CONFIG.language==="English"?pair[0]:pair[1]),visual_prompt:"Anime cinematic vertical 9:16, consistent character "+h.id+" ("+h.role+"), "+(i===0?"wide establishing shot":i===4?"emotional heroic finale":"dynamic medium shot")+", dramatic lighting, detailed anime background, "+pair[0],duration_seconds:6}));
  $("title").value=title+" — "+h.id;
  $("storyIdea").value=CONFIG.language==="Both"?pairs[1][0]+"\n"+pairs[1][1]:CONFIG.language==="English"?pairs[1][0]:pairs[1][1];
  $("script").value=pairs.map(x=>CONFIG.language==="Both"?x.join("\n"):CONFIG.language==="English"?x[0]:x[1]).join("\n\n");
- scenes=scenes; normalizeDurations(); $("voiceText").value=scenes.map(s=>s.description).join(" ");
+ scenes=localScenes; normalizeDurations(); $("voiceText").value=scenes.map(s=>s.description).join(" ");
  render(); setStatus("Mode GRATIS aktif: cerita dan storyboard dibuat langsung di perangkat, tanpa API key, billing, atau internet. Ini generator template lokal, bukan AI cloud.","success");
  $("scenes").scrollIntoView({behavior:"smooth",block:"start"});
 }
