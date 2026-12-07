@@ -81,7 +81,8 @@ async function generateWithAI(){
  finally{btn.disabled=false;btn.textContent="✦ Buat cerita + storyboard gratis"}
 }
 $("generate").addEventListener("click",generateWithAI);
-$("genre").addEventListener("change",readProductionSettings);\n$("language").addEventListener("change",readProductionSettings);
+$("genre").addEventListener("change",readProductionSettings);
+$("language").addEventListener("change",readProductionSettings);
 $("make").addEventListener("click",()=>{
  const t=$("script").value.trim();if(!t){setStatus("Masukkan cerita atau gunakan tombol AI untuk membuat cerita otomatis.","warning");return}
  const chunks=t.split(/(?<=[.!?])\s+|\n+/).map(x=>x.trim()).filter(Boolean).slice(0,8);
