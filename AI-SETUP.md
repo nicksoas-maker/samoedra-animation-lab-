@@ -1,14 +1,14 @@
 # SAMOEDRA ANIMATION LAB — Mode Gratis
 
 ## Yang bisa dipakai sekarang
-- Generator cerita dan storyboard berbasis template berjalan langsung di perangkat, tanpa API key.
+- Generator cerita dan storyboard template berjalan langsung di perangkat, tanpa API key. Genre, bahasa, dan tema khusus dapat dipilih.
 - Text-to-Speech memakai suara bawaan browser/perangkat.
-- Ekspor prototipe video tersedia dalam format WebM berupa kartu teks/gradien.
+- Ekspor video WebM 30 detik dengan adegan 2D bergaya anime: karakter ilustratif, latar berlapis, efek cahaya/energi, gerakan kamera, partikel, dan teks adegan.
 - Mode lokal tidak membutuhkan Cloudflare, Gemini, billing, atau kuota AI cloud.
 
-Catatan: generator lokal bukan model AI generatif. Versi ini belum membuat gambar anime, animasi karakter sungguhan, suara AI profesional, atau MP4.
+Catatan: generator lokal bukan model AI generatif. Renderer lokal menggambar ilustrasi 2D secara prosedural; bukan model text-to-image, bukan animasi karakter frame-by-frame profesional, dan bukan MP4. Untuk gambar anime unik yang dihasilkan AI, perlu layanan model gambar terpisah.
 
-## Mengaktifkan AI Gemini (opsional)
+## Mengaktifkan AI Gemini untuk penulisan cerita (opsional)
 Konfigurasi Worker dan GitHub Actions sudah disiapkan. Untuk mengaktifkannya, pemilik akun perlu menambahkan tiga GitHub Actions secrets. Jangan pernah mengirim API key melalui chat atau menaruhnya di file frontend/GitHub.
 
 Di repository GitHub, buka **Settings → Secrets and variables → Actions → New repository secret**, lalu tambahkan:
