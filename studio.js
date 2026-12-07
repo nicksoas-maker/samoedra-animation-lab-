@@ -102,9 +102,9 @@ $("generateVisuals").addEventListener("click",async()=>{
  try{for(let i=0;i<storyboard.length;i++){
   status("visualStatus","Membuat gambar AI adegan "+(i+1)+" dari "+storyboard.length+"...","loading");
   const d=await callAI({action:"generate-image",prompt:storyboard[i].visual_prompt+" Visual style: "+$("visualStyle").value+". Scene: "+storyboard[i].title});
-  storyboard[i].imageData="data:"+(d.mime_type||"image/png")+";base64,"+d.image_base64;
+  storyboard[i].imageData="data:"+(d.mime_type||"image/png")+";base64,"+d.image_base64;storyboard[i].imageProvider=d.provider||d.model||"AI";
   const card=$("scenes").querySelectorAll(".scene")[i];if(card){let img=card.querySelector("img.scene-image");if(!img){img=document.createElement("img");img.className="scene-image";img.alt="Visual adegan "+(i+1);card.prepend(img)}img.src=storyboard[i].imageData}
- }status("visualStatus","Semua gambar AI selesai dibuat. Gambar akan digunakan saat render video.","success")}
+ }const providers=[...new Set(storyboard.map(x=>x.imageProvider).filter(Boolean))];status("visualStatus","Visual semua adegan siap. Sumber: "+providers.join(", ")+". Visual fallback digunakan bila kuota gambar AI tidak tersedia.","success")}
  catch(e){status("visualStatus","Gagal membuat gambar: "+e.message+" Periksa akses model gambar, kuota, dan billing Gemini.","error")}
  finally{b.disabled=false}
 });
