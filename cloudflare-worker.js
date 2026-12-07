@@ -1,22 +1,87 @@
-const cors={ "Access-Control-Allow-Origin":"*", "Access-Control-Allow-Methods":"POST, OPTIONS", "Access-Control-Allow-Headers":"Content-Type" };
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type"
+};
+const json = (data, status=200) => new Response(JSON.stringify(data), {
+  status,
+  headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+});
+
 export default {
- async fetch(request,env){
-  if(request.method==="OPTIONS")return new Response(null,{headers:cors});
-  if(request.method!=="POST")return new Response(JSON.stringify({error:"POST only"}),{status:405,headers:{...cors,"Content-Type":"application/json"}});
-  if(!env.GEMINI_API_KEY)return new Response(JSON.stringify({error:"GEMINI_API_KEY secret belum dipasang"}),{status:503,headers:{...cors,"Content-Type":"application/json"}});
-  try{
-   const input=await request.json();
-   if(input.action!=="generate-story")return new Response(JSON.stringify({error:"Unknown action"}),{status:400,headers:{...cors,"Content-Type":"application/json"}});
-   const lang=input.language==="Both"?"Write all story content in Indonesian and English. For each scene include both languages in the description, clearly separated.": "Write all story content in "+(input.language||"Indonesian")+".";
-   const prompt="You are a professional anime short-film writer. Create an original anime short story for a 30-second vertical 9:16 animation. Genre: "+(input.genre||"Fantasy")+". Visual style: "+(input.visual_style||"cinematic anime")+". "+lang+" Return ONLY valid JSON with this schema: { title:string, logline:string, script:string, scenes:[{title:string,description:string,visual_prompt:string,duration_seconds:number}] }. Create 5 or 6 scenes whose duration_seconds sum to exactly 30. Give a strong hook in first 3 seconds, clear emotional arc, and satisfying ending. Visual prompts must describe cinematic anime framing, consistent character appearance, lighting, camera angle, and action. Keep dialogue concise. User optional title: "+(input.title||"AI chooses a compelling title")+". User premise or theme: "+(input.premise||"Invent an original compelling premise")+". Build the story around this premise. Do not include markdown fences.";
-   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+encodeURIComponent(env.GEMINI_API_KEY),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.9}})});
-   const raw=await response.json();
-   if(!response.ok)throw new Error(raw.error?.message||"Gemini request failed");
-   const output=raw.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("");
-   if(!output)throw new Error("AI returned an empty response");
-   const data=JSON.parse(output);
-   if(!Array.isArray(data.scenes)||!data.scenes.length)throw new Error("Invalid scene data");
-   return new Response(JSON.stringify(data),{headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
-  }catch(error){return new Response(JSON.stringify({error:error.message||"AI error"}),{status:502,headers:{...cors,"Content-Type":"application/json"}})}
- }
+  async fetch(request, env) {
+    if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+    if (request.method !== "POST") return json({ error: "Gunakan metode POST." }, 405);
+    if (!env.GEMINI_API_KEY) return json({ error: "Secret GEMINI_API_KEY belum dipasang di Cloudflare Worker." }, 503);
+
+    try {
+      const input = await request.json();
+      const action = input.action || "generate-story";
+      const language = input.language === "English"
+        ? "Write in clear English."
+        : input.language === "Both"
+          ? "Write every narration and scene description in Indonesian, followed by its English translation."
+          : "Tulis seluruh narasi dan deskripsi dalam Bahasa Indonesia yang alami.";
+
+      let prompt;
+      if (action === "generate-fact") {
+        const category = input.category || "Fakta menarik campuran";
+        prompt = `You are a careful science and general-knowledge fact-checking short-video writer.
+Create a vertical 9:16 short video script with an EXACT total duration of 39 seconds.
+Topic/category: ${category}.
+${language}
+Return ONLY valid JSON matching this schema:
+{
+ "title": "short compelling title",
+ "hook": "spoken opening hook for the first 0-3 seconds",
+ "script": "complete narration",
+ "fact_check_note": "short note about what should be verified before publishing",
+ "sources": [{"name":"reliable institution or publication","url":"https://..."}],
+ "scenes": [
+  {"title":"scene title","description":"spoken narration for this scene","visual_prompt":"detailed vertical cinematic visual prompt; no text in image","duration_seconds":number,"time_range":"00-04"}
+ ]
+}
+Create 6 scenes. Their duration_seconds MUST sum to exactly 39. Timing should cover 00-03, 03-09, 09-17, 17-25, 25-34, 34-39 (adjust durations to sum exactly 39).
+Use a surprising but genuinely factual hook, explain the fact clearly, build curiosity, and end with a memorable takeaway or question. Keep the complete narration natural and suitable for approximately 39 seconds when read at a brisk but understandable pace. Do not fabricate statistics, quotations, studies, or source URLs. Prefer primary sources and reputable institutions (universities, museums, government science agencies, peer-reviewed journals). If you cannot confidently provide a direct source URL, provide the institution/publication name and use an empty URL rather than inventing one. Clearly distinguish established facts from estimates or hypotheses. No misinformation, conspiracy framing, or fake "did you know" claims.
+User's optional topic: ${input.topic || "Choose one especially surprising, well-established fact"}.
+Do not include markdown fences.`;
+      } else if (action === "generate-story") {
+        const lang = input.language === "Both"
+          ? "Write all story content in Indonesian and English. For each scene include both languages."
+          : "Write all story content in " + (input.language || "Indonesian") + ".";
+        prompt = `You are a professional anime short-film writer. Create an original anime short story for a 30-second vertical 9:16 animation. Genre: ${input.genre || "Fantasy"}. Visual style: ${input.visual_style || "cinematic anime"}. ${lang} Return ONLY valid JSON with this schema: { "title":string, "logline":string, "script":string, "scenes":[{"title":string,"description":string,"visual_prompt":string,"duration_seconds":number}] }. Create 5 or 6 scenes whose duration_seconds sum to exactly 30. Give a strong hook in first 3 seconds, clear emotional arc, and satisfying ending. Visual prompts must describe cinematic anime framing, consistent character appearance, lighting, camera angle, and action. Keep dialogue concise. User optional title: ${input.title || "AI chooses a compelling title"}. User premise or theme: ${input.premise || "Invent an original compelling premise"}. Build the story around this premise. Do not include markdown fences.`;
+      } else {
+        return json({ error: "Aksi tidak dikenal." }, 400);
+      }
+
+      const model = env.GEMINI_MODEL || "gemini-2.5-flash";
+      const url = "https://generativelanguage.googleapis.com/v1beta/models/" +
+        encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(env.GEMINI_API_KEY);
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: action === "generate-fact" ? 0.45 : 0.85 }
+        })
+      });
+      const raw = await response.json();
+      if (!response.ok) {
+        const message = raw.error?.message || "Permintaan ke Gemini gagal.";
+        return json({ error: message }, response.status === 429 ? 429 : 502);
+      }
+      const output = raw.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("");
+      if (!output) return json({ error: "Gemini tidak mengembalikan teks. Coba lagi." }, 502);
+      const data = JSON.parse(output);
+      if (!Array.isArray(data.scenes) || !data.scenes.length) return json({ error: "Format storyboard dari Gemini tidak valid." }, 502);
+      if (action === "generate-fact") {
+        const total = data.scenes.reduce((sum, scene) => sum + Number(scene.duration_seconds || 0), 0);
+        if (Math.round(total) !== 39) return json({ error: "Durasi storyboard bukan 39 detik. Tekan Generate lagi." }, 502);
+        if (!Array.isArray(data.sources)) data.sources = [];
+      }
+      return json(data);
+    } catch (error) {
+      return json({ error: error.message || "Terjadi kesalahan pada layanan AI." }, 502);
+    }
+  }
 };
