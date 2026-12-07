@@ -51,7 +51,9 @@ function generateLocalStory(){
   ["At the final moment, "+e.en+".","Pada saat terakhir, "+e.id+"."]
  ];
  if(customIdea){pairs[0]=[customIdea,customIdea];pairs[1]=[h.id+" discovers a secret connected to: "+customIdea,h.id+" menemukan rahasia yang berkaitan dengan: "+customIdea];}
- const localScenes=pairs.map((pair,i)=>({title:(CONFIG.language==="English"?"Scene ":"Adegan ")+(i+1),description:CONFIG.language==="English"?pair[0]:pair[1],prompt:CONFIG.language==="English"?"Cinematic anime vertical 9:16, consistent character "+h.id+" ("+h.role+"), "+(i===0?"wide establishing shot":i===4?"emotional heroic finale":"dynamic medium shot")+", dramatic lighting, detailed anime background, "+pair[0]:"Anime sinematik vertikal 9:16, karakter konsisten "+h.id+" ("+h.idn+"), "+(i===0?"bidikan pembuka lebar":i===4?"akhir heroik emosional":"bidikan medium dinamis")+", pencahayaan dramatis, latar anime detail, "+pair[1],duration_seconds:6}));
+ const actionsEn=["looks around as the strange silence falls, cloak and hair moving in the wind","runs fast across the rooftops toward the danger, arms and legs in clear motion","leaps forward and dodges an incoming shadow attack, dynamic full-body movement","raises the glowing weapon and performs a powerful sweeping strike","lands, catches their breath, and looks toward the rising dawn"];
+ const actionsId=["menoleh waspada saat keheningan aneh menyelimuti dunia, jubah dan rambut tertiup angin","berlari cepat melintasi atap menuju bahaya, tangan dan kaki bergerak jelas","melompat ke depan dan menghindari serangan bayangan, seluruh tubuh bergerak dinamis","mengangkat senjata bercahaya dan melancarkan tebasan kuat","mendarat, mengatur napas, lalu menatap fajar yang mulai terbit"];
+ const localScenes=pairs.map((pair,i)=>({title:(CONFIG.language==="English"?"Scene ":"Adegan ")+(i+1),description:CONFIG.language==="English"?pair[0]:pair[1],prompt:CONFIG.language==="English"?"Cinematic anime vertical 9:16, consistent character "+h.id+" ("+h.role+"), "+actionsEn[i]+", "+(i===0?"wide establishing shot":i===4?"emotional heroic finale":"dynamic full-body action shot")+", dramatic lighting, detailed anime background, "+pair[0]:"Anime sinematik vertikal 9:16, karakter konsisten "+h.id+" ("+h.idn+"), "+actionsId[i]+", "+(i===0?"bidikan pembuka lebar":i===4?"akhir heroik emosional":"bidikan aksi seluruh tubuh yang dinamis")+", pencahayaan dramatis, latar anime detail, "+pair[1],duration_seconds:6}));
  $("title").value=title+" — "+h.id;
  $("storyIdea").value=CONFIG.language==="English"?pairs[1][0]:pairs[1][1];
  $("script").value=pairs.map(x=>CONFIG.language==="English"?x[0]:x[1]).join("\n\n");
@@ -181,7 +183,7 @@ function drawFrame(ctx,w,h,scene,index,total,elapsed,duration){
  for(let i=0;i<36;i++){const x=(i*83+Math.sin(elapsed*2+i)*38+elapsed*(22+i%5)*8)%(w+40)-20,y=(i*149+Math.cos(elapsed*1.7+i)*70+Math.floor(elapsed*35+i*13))%(h*.8);const r=2+(i%4);ctx.fillStyle=i%2?pal[2]:"#dffaff";ctx.globalAlpha=.35+.55*Math.abs(Math.sin(elapsed*3+i));ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
  // scene title and readable caption panel
  ctx.fillStyle="rgba(5,7,19,.56)";ctx.fillRect(w*.07,h*.055,w*.86,84);ctx.fillStyle=pal[2];ctx.fillRect(w*.07,h*.055,5,84);
- ctx.textAlign="left";ctx.fillStyle="#fff";ctx.font="800 26px system-ui";ctx.fillText("SAMOEDRA • ANIME SHORT",w*.105,h*.105);ctx.fillStyle="#e8dcff";ctx.font="600 22px system-ui";ctx.fillText("SCENE "+(index+1)+" / "+total,w*.105,h*.145);
+ ctx.textAlign="left";ctx.fillStyle="#fff";ctx.font="800 26px system-ui";const english=CONFIG.language==="English";ctx.fillText(english?"SAMOEDRA • ANIME SHORT":"SAMOEDRA • FILM ANIME PENDEK",w*.105,h*.105);ctx.fillStyle="#e8dcff";ctx.font="600 22px system-ui";ctx.fillText((english?"SCENE ":"ADEGAN ")+(index+1)+" / "+total,w*.105,h*.145);
  ctx.fillStyle="rgba(5,7,19,.84)";ctx.beginPath();ctx.roundRect(w*.07,h*.805,w*.86,h*.12,18);ctx.fill();ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="600 27px system-ui";wrap(ctx,scene.description||scene.title,w/2,h*.85,w*.76,34,3);
  ctx.fillStyle="rgba(255,255,255,.18)";ctx.fillRect(w*.07,h*.95,w*.86,7);ctx.fillStyle=pal[2];ctx.fillRect(w*.07,h*.95,w*.86*p,7);
  ctx.restore();
@@ -201,5 +203,5 @@ $("renderVideo").addEventListener("click",async()=>{
  finally{btn.disabled=false;btn.textContent="▶ Render & unduh video"}
 });
 try{const old=JSON.parse(localStorage.getItem("samoedra-project"));if(old){$("title").value=old.title||$("title").value;$("script").value=old.script||"";$("storyIdea").value=old.storyIdea||"";scenes=old.scenes||[];render()}}catch(e){}
-if(endpoint())setStatus("Endpoint AI terdeteksi. Generator AI cloud siap digunakan.","success");else setStatus("Mode lokal siap: cerita template dan video animasi 2D dapat dibuat tanpa API. AI generatif cloud belum dihubungkan.","warning");
+if(endpoint())setStatus("Endpoint AI terpasang. Koneksi dan API key akan diuji saat kamu menekan tombol Generate.","success");else setStatus("Mode lokal siap: cerita template dan video animasi 2D dapat dibuat tanpa API. AI generatif cloud belum dihubungkan.","warning");
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
