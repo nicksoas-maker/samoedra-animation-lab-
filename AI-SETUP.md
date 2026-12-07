@@ -21,12 +21,11 @@ Setelah ketiga secret tersimpan:
 1. Buka tab **Actions** di repository.
 2. Pilih workflow **Deploy SAMOEDRA AI Worker**.
 3. Tekan **Run workflow** dan tunggu sampai status hijau.
-4. Worker akan dipublikasikan dengan nama `samoedra-animation-lab`. URL umumnya berbentuk `https://samoedra-animation-lab.nicksoas.workers.dev`.
-5. Buka file `ai-config.js` di GitHub, isi URL Worker yang benar:
-   `window.SAMOEDRA_AI_ENDPOINT = "https://samoedra-animation-lab.nicksoas.workers.dev";`
-   Ganti SUBDOMAIN dengan subdomain Workers akun Cloudflare, lalu commit perubahan.
+4. Workflow akan menerbitkan Worker bernama `samoedra-animation-lab`. Alamat yang saat ini dikonfigurasi di aplikasi adalah `https://samoedra-animation-lab.nicksoas.workers.dev`.
+5. Pastikan alamat Worker yang diberikan Cloudflare sama persis dengan nilai di `ai-config.js`. Jika subdomain akun Cloudflare berbeda, ubah nilai `window.SAMOEDRA_AI_ENDPOINT` agar sama persis dengan URL yang ditampilkan di dashboard Cloudflare.
+6. Buka website, pilih bahasa, lalu tekan tombol **Buat cerita + storyboard gratis**. Jika Worker dan Gemini aktif, aplikasi akan menampilkan hasil cerita AI. Jika gagal, baca pesan statusnya.
 
-Jika belum memiliki subdomain Workers, Cloudflare mungkin meminta aktivasi domain Workers.dev di dashboard. URL tidak bisa ditebak sebelum akun Cloudflare diketahui.
+Jika domain Workers.dev belum aktif pada akun Cloudflare, aktifkan dahulu di dashboard Cloudflare. Jangan menganggap URL sudah aktif hanya karena sudah ditulis di konfigurasi frontend.
 
 ## Biaya dan batas layanan
 Mode lokal gratis dan tidak bergantung pada layanan cloud. Penggunaan Gemini/Cloudflare mengikuti kuota, kebijakan, dan kemungkinan biaya dari masing-masing penyedia; jangan menganggap layanan cloud selalu gratis atau tanpa batas.
