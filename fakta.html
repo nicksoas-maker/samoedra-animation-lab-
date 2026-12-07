@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#160b27"><meta name="description" content="Generator fakta menarik AI 39 detik — SAMOEDRA ANIMATION LAB">
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="style.css">
+<title>Fakta 39 Detik — SAMOEDRA</title>
+</head>
+<body>
+<header class="top"><a class="brand" href="./" style="color:inherit;text-decoration:none"><div class="mark"><img src="icon.svg" alt="" width="42" height="42"></div><div><b>SAMOEDRA</b><small>FAKTA 39 DETIK</small></div></a><span class="local">● GEMINI AI</span></header>
+<main>
+<section class="hero"><p class="eyebrow">AI FACT SHORTS GENERATOR</p><h1>Fakta yang bikin <em>terpukau.</em></h1><p class="sub">Buat ide, narasi, storyboard, dan prompt visual untuk video vertikal tepat 39 detik.</p></section>
+<section class="panel">
+<div class="section-head"><div><span class="step">01</span><h2>Atur konten</h2></div><span class="hint">39 detik • 9:16</span></div>
+<label for="category">Kategori fakta</label>
+<select id="category">
+<option>Fakta hewan paling aneh</option><option>Misteri alam semesta</option><option>Fakta tubuh manusia</option><option>Sejarah yang sulit dipercaya</option><option>Fakta teknologi masa depan</option><option>Fakta Indonesia yang jarang diketahui</option><option>Fakta menarik campuran</option>
+</select>
+<label for="topic">Topik khusus (opsional)</label><input id="topic" maxlength="180" placeholder="Contoh: mengapa gurita punya tiga jantung?">
+<label for="language">Bahasa</label><select id="language"><option value="Indonesian">Indonesia</option><option value="Both">Indonesia + English</option><option value="English">English</option></select>
+<button id="generateFact" class="primary">✦ GENERATE FAKTA 39 DETIK</button>
+<p id="factStatus" class="status" data-type="warning" role="status" aria-live="polite">Memeriksa sambungan Gemini AI...</p>
+</section>
+<section class="panel" id="resultPanel">
+<div class="section-head"><div><span class="step">02</span><h2>Hasil AI</h2></div><span class="hint" id="durationLabel">Belum dibuat</span></div>
+<h2 id="factTitle">Belum ada konten</h2><p id="factHook" class="sub"></p>
+<label for="factScript">Naskah narasi</label><textarea id="factScript" rows="7" placeholder="Naskah AI akan muncul di sini..." readonly></textarea>
+<div class="actions"><button id="speakFact" class="secondary">▶ Dengarkan</button><button id="copyFact" class="secondary">Salin naskah</button></div>
+<div id="sceneList" class="scenes"><div class="empty">Storyboard akan muncul setelah Generate.</div></div>
+<h3>Sumber untuk diperiksa</h3><ul id="sourceList"><li class="note">Sumber akan ditampilkan bersama hasil AI.</li></ul>
+<p id="factCheckNote" class="note">Periksa sumber sebelum menerbitkan. AI dapat membuat kesalahan atau memberikan rujukan yang perlu diverifikasi.</p>
+</section>
+<section class="panel"><a href="./" style="color:#70dfcc">← Kembali ke SAMOEDRA ANIMATION LAB</a></section>
+<footer>SAMOEDRA ANIMATION LAB <span>• FAKTA 39 DETIK</span></footer>
+</main>
+<script src="ai-config.js"></script><script src="fakta.js"></script>
+</body></html>
