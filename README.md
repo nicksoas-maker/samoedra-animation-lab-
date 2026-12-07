@@ -30,7 +30,7 @@ Versi ini belum memiliki AI generatif untuk membuat gambar/karakter atau video d
 - Sebelum digunakan, deploy `cloudflare-worker.js` memakai `wrangler.toml` ke Cloudflare Workers.
 - Di Cloudflare Worker → Settings → Variables and Secrets, tambahkan `GEMINI_API_KEY` sebagai **Secret**. Jangan pernah menaruh API key di `app.js`, `fakta.js`, atau `ai-config.js`.
 - Setelah Worker aktif, isi `window.SAMOEDRA_AI_ENDPOINT` di `ai-config.js` dengan URL Worker, misalnya `https://samoedra-ai.<akun>.workers.dev`.
-- Model default Worker adalah `gemini-2.5-flash`; dapat diubah melalui variable Worker `GEMINI_MODEL` jika model lain tersedia untuk akun.
+- Model default Worker adalah `gemini-3.5-flash-lite`; dapat diubah melalui variable Worker `GEMINI_MODEL` jika model lain tersedia untuk akun.
 - Kuota gratis, ketersediaan model, dan batas penggunaan mengikuti kebijakan Google AI Studio/Gemini API. AI-generated facts and sources must be checked before publication.
 
 
@@ -40,7 +40,7 @@ Versi ini belum memiliki AI generatif untuk membuat gambar/karakter atau video d
 - Skor editorial bukan metrik resmi YouTube, bukan volume pencarian, bukan tren terukur, dan bukan prediksi viral. Jumlah tayangan sampel juga tidak membuktikan permintaan pencarian.
 - Saat memilih ide, topik dan sudut pandang otomatis diteruskan ke generator naskah.
 - Generator naskah kini menampilkan judul, hook, estimasi durasi, catatan verifikasi, dan sumber yang disarankan. Sumber dan fakta tetap wajib diperiksa manusia sebelum publikasi.
-- Worker mendukung action `analyze-youtube`; durasi storyboard sekarang dinormalisasi agar totalnya sama persis dengan target durasi (bukan sekadar perkiraan). Default Gemini teks menggunakan `gemini-2.5-flash`. Deploy ulang Cloudflare Worker setelah perubahan `cloudflare-worker.js`. Workflow GitHub Actions membutuhkan secret yang sudah dikonfigurasi: `GEMINI_API_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, serta `YOUTUBE_API_KEY` untuk riset YouTube.
+- Worker mendukung action `analyze-youtube`; durasi storyboard sekarang dinormalisasi agar totalnya sama persis dengan target durasi (bukan sekadar perkiraan). Default Gemini teks menggunakan `gemini-3.5-flash-lite`. Deploy ulang Cloudflare Worker setelah perubahan `cloudflare-worker.js`. Workflow GitHub Actions membutuhkan secret yang sudah dikonfigurasi: `GEMINI_API_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, serta `YOUTUBE_API_KEY` untuk riset YouTube.
 
 
 ## Deploy otomatis Cloudflare dari GitHub
@@ -49,4 +49,4 @@ Untuk menjalankan workflow deploy Worker, tambahkan dua secret di **GitHub repos
 - `CLOUDFLARE_ACCOUNT_ID` — Account ID Cloudflare.
 
 Kedua nilai ini harus tersedia sebagai **GitHub Actions repository secrets**; menyimpannya hanya di Cloudflare Worker tidak membuatnya tersedia bagi GitHub Actions. `GEMINI_API_KEY` dan `YOUTUBE_API_KEY` boleh tetap disimpan sebagai Worker secrets di dashboard Cloudflare. Jangan menaruh token rahasia di source code atau membagikannya lewat chat.
-\n\n## Produksi video dengan AI\n- Buat storyboard, lalu gunakan **Buat gambar AI tiap adegan** untuk meminta Imagen 4 menghasilkan gambar vertikal per adegan. Akses model dan billing mengikuti akun Google AI Studio/Gemini API; tidak dijamin tersedia pada kuota gratis.\n- Gunakan **Buat voice-over AI** untuk membuat narasi melalui Gemini TTS (default `gemini-2.5-flash-preview-tts`).\n- Render menggabungkan gambar AI tiap adegan, gerakan kamera sederhana, teks narasi, dan voice-over AI menjadi video vertikal 1080×1920. Browser yang mendukung MediaRecorder MP4 akan menghasilkan MP4; browser Android yang hanya mendukung WebM akan menghasilkan WebM. Periksa format unduhan yang ditampilkan aplikasi.\n- Opsional: set Worker variables `GEMINI_IMAGE_MODEL` dan `GEMINI_TTS_MODEL` bila model default tidak tersedia.\n
+\n\n## Produksi video dengan AI\n- Buat storyboard, lalu gunakan **Buat gambar AI tiap adegan** untuk meminta Imagen 4 menghasilkan gambar vertikal per adegan. Akses model dan billing mengikuti akun Google AI Studio/Gemini API; tidak dijamin tersedia pada kuota gratis.\n- Gunakan **Buat voice-over AI** untuk membuat narasi melalui Gemini TTS (default `gemini-3.5-flash-lite-preview-tts`).\n- Render menggabungkan gambar AI tiap adegan, gerakan kamera sederhana, teks narasi, dan voice-over AI menjadi video vertikal 1080×1920. Browser yang mendukung MediaRecorder MP4 akan menghasilkan MP4; browser Android yang hanya mendukung WebM akan menghasilkan WebM. Periksa format unduhan yang ditampilkan aplikasi.\n- Opsional: set Worker variables `GEMINI_IMAGE_MODEL` dan `GEMINI_TTS_MODEL` bila model default tidak tersedia.\n
