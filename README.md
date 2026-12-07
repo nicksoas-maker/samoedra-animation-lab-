@@ -1,52 +1,49 @@
-# SAMOEDRA ANIMATION LAB
+# SAMOEDRA AI SHORTS STUDIO
 
-Studio animasi mobile-first untuk Android dan web.
+Studio mobile-first untuk riset ide, penulisan naskah, storyboard, voice-over, visual adegan, dan render video YouTube Shorts.
 
-## Fitur versi 0.2
-- Editor ide dan naskah.
-- Pemecah naskah menjadi storyboard.
-- Editor judul, deskripsi, prompt visual, dan durasi setiap adegan.
-- Narasi text-to-speech dari browser.
-- Simpan proyek pada perangkat dan unduh data JSON.
-- Render storyboard menjadi video vertikal 9:16 (WebM) dari browser.
-- PWA dengan ikon api hitam dan dukungan cache offline.
+## Website dan Android
 
-## Website
-Aktifkan GitHub Pages melalui Settings → Pages → Deploy from a branch → `main` → `/(root)`.
-Alamat: https://nicksoas-maker.github.io/samoedra-animation-lab-/
+- Website: https://nicksoas-maker.github.io/samoedra-animation-lab-/
+- APK Android: unduh artifact `samoedra-animation-lab-debug-apk` dari workflow **Build SAMOEDRA Android APK** di tab Actions repository ini.
+- APK yang berhasil dibangun pada 7 Desember 2026 tersedia di [GitHub Actions run](https://github.com/nicksoas-maker/samoedra-animation-lab-/actions/runs/47820179198). Unduh artifact ZIP, ekstrak, lalu pasang `app-debug.apk`.
 
-## APK Android
-Workflow GitHub Actions membangun APK debug. Buka tab Actions, pilih workflow **Build SAMOEDRA Android APK**, tunggu status selesai, lalu unduh artifact `samoedra-animation-lab-debug-apk`. Ekstrak ZIP dan pasang `app-debug.apk` pada HP Android.
+## Alur produksi
 
-## Batasan yang perlu diketahui
-Versi ini belum memiliki AI generatif untuk membuat gambar/karakter atau video dari prompt. Render video saat ini menyusun kartu adegan dari teks dan menghasilkan WebM, bukan MP4. Fitur lokal tidak memakai API berbayar. Integrasi AI eksternal memerlukan layanan/model yang tersedia dan dapat memiliki batas gratis atau biaya.
+1. Pilih kategori atau masukkan kata kunci.
+2. Riset sampel video publik YouTube berdasarkan bahasa dan jumlah tayangan.
+3. Gemini menganalisis sampel dan menyarankan ide, hook, serta angle.
+4. Pilih ide atau masukkan topik sendiri.
+5. Buat naskah dengan hook, alur, klimaks, dan penutup.
+6. Buat storyboard 4–8 adegan. Durasi adegan dinormalisasi agar jumlahnya sama persis dengan target durasi.
+7. Buat voice-over dengan Gemini TTS; audio PCM dikonversi ke WAV untuk preview dan render.
+8. Siapkan visual per adegan. Gemini Flash Image digunakan jika kuota akun mengizinkan; jika tidak, aplikasi mencoba layanan gambar publik dan terakhir membuat ilustrasi SVG vektor bawaan.
+9. Render video vertikal 1080 × 1920. Browser yang mendukung MediaRecorder MP4 menghasilkan MP4; browser yang hanya mendukung WebM menghasilkan WebM.
+10. Unduh video dan file proyek JSON.
 
+## Integrasi dan pengaturan
 
-## Generator Fakta Menarik 39 Detik (Gemini)
-- Buka `fakta.html` dari halaman utama.
-- Generator meminta Gemini membuat hook, narasi, 6 adegan, prompt visual, dan daftar sumber.
-- Durasi storyboard divalidasi agar totalnya 39 detik.
-- AI hanya membuat naskah dan storyboard; pembuatan gambar AI dan ekspor video final 39 detik belum termasuk pada fitur ini.
-- Sebelum digunakan, deploy `cloudflare-worker.js` memakai `wrangler.toml` ke Cloudflare Workers.
-- Di Cloudflare Worker → Settings → Variables and Secrets, tambahkan `GEMINI_API_KEY` sebagai **Secret**. Jangan pernah menaruh API key di `app.js`, `fakta.js`, atau `ai-config.js`.
-- Setelah Worker aktif, isi `window.SAMOEDRA_AI_ENDPOINT` di `ai-config.js` dengan URL Worker, misalnya `https://samoedra-ai.<akun>.workers.dev`.
-- Model default Worker adalah `gemini-3.5-flash-lite`; dapat diubah melalui variable Worker `GEMINI_MODEL` jika model lain tersedia untuk akun.
-- Kuota gratis, ketersediaan model, dan batas penggunaan mengikuti kebijakan Google AI Studio/Gemini API. AI-generated facts and sources must be checked before publication.
+Frontend menggunakan Cloudflare Worker berikut sebagai endpoint:
+`https://samoedra-animation-lab.nicksoas.workers.dev`
 
+GitHub Actions mendeploy Worker dan memasang secrets. Repository harus memiliki:
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+- `GEMINI_API_KEY`
+- `YOUTUBE_API_KEY`
 
-## SAMOEDRA AI Shorts Studio 1.1 — Riset Peluang YouTube
-- Pilih kategori atau masukkan kata kunci, lalu cari sampel video publik menggunakan YouTube Data API.
-- Gemini menganalisis judul, tanggal publikasi, dan jumlah tayangan sampel untuk menyarankan 5 ide Shorts orisinal beserta angle, hook, skor editorial AI, dan judul video pendukung.
-- Skor editorial bukan metrik resmi YouTube, bukan volume pencarian, bukan tren terukur, dan bukan prediksi viral. Jumlah tayangan sampel juga tidak membuktikan permintaan pencarian.
-- Saat memilih ide, topik dan sudut pandang otomatis diteruskan ke generator naskah.
-- Generator naskah kini menampilkan judul, hook, estimasi durasi, catatan verifikasi, dan sumber yang disarankan. Sumber dan fakta tetap wajib diperiksa manusia sebelum publikasi.
-- Worker mendukung action `analyze-youtube`; durasi storyboard sekarang dinormalisasi agar totalnya sama persis dengan target durasi (bukan sekadar perkiraan). Default Gemini teks menggunakan `gemini-3.5-flash-lite`. Deploy ulang Cloudflare Worker setelah perubahan `cloudflare-worker.js`. Workflow GitHub Actions membutuhkan secret yang sudah dikonfigurasi: `GEMINI_API_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, serta `YOUTUBE_API_KEY` untuk riset YouTube.
+Jangan menaruh API key di file frontend atau membagikannya melalui chat. Worker menyimpan API key sebagai secret.
 
+Model teks memakai Gemini Flash dengan fallback model yang tersedia. Voice-over memakai `gemini-2.5-flash-preview-tts`. Model gambar memakai `gemini-3.1-flash-image` jika kuota tersedia.
 
-## Deploy otomatis Cloudflare dari GitHub
-Untuk menjalankan workflow deploy Worker, tambahkan dua secret di **GitHub repository → Settings → Secrets and variables → Actions → New repository secret**:
-- `CLOUDFLARE_API_TOKEN` — token Cloudflare dengan izin edit/deploy Workers untuk akun yang benar.
-- `CLOUDFLARE_ACCOUNT_ID` — Account ID Cloudflare.
+## Batasan yang harus diketahui
 
-Kedua nilai ini harus tersedia sebagai **GitHub Actions repository secrets**; menyimpannya hanya di Cloudflare Worker tidak membuatnya tersedia bagi GitHub Actions. `GEMINI_API_KEY` dan `YOUTUBE_API_KEY` boleh tetap disimpan sebagai Worker secrets di dashboard Cloudflare. Jangan menaruh token rahasia di source code atau membagikannya lewat chat.
-\n\n## Produksi video dengan AI\n- Buat storyboard, lalu gunakan **Buat visual tiap adegan** untuk mememinta Gemini 3.1 Flash Image menghasilkan gambar vertikal per adegan jika kuota akun tersedia. Jika model gambar tidak memiliki kuota gratis, aplikasi mencoba layanan gambar publik lalu memakai ilustrasi SVG vektor bawaan agar render tetap dapat berjalan. Akses model dan billing mengikuti akun Google AI Studio/Gemini API; tidak dijamin tersedia pada kuota gratis.\n- Gunakan **Buat voice-over AI** untuk membuat narasi melalui Gemini TTS (default `gemini-3.5-flash-lite-preview-tts`).\n- Render menggabungkan gambar AI tiap adegan, gerakan kamera sederhana, teks narasi, dan voice-over AI menjadi video vertikal 1080×1920. Browser yang mendukung MediaRecorder MP4 akan menghasilkan MP4; browser Android yang hanya mendukung WebM akan menghasilkan WebM. Periksa format unduhan yang ditampilkan aplikasi.\n- Opsional: set Worker variables `GEMINI_IMAGE_MODEL` dan `GEMINI_TTS_MODEL` bila model default tidak tersedia.\n
+- Kuota gratis Gemini untuk model gambar dapat bernilai nol. Dalam kondisi itu aplikasi menggunakan ilustrasi vektor fallback, bukan foto AI realistis. Untuk gambar AI penuh, akun Google mungkin memerlukan kuota atau billing.
+- Riset YouTube menggunakan YouTube Data API untuk mengambil sampel video; hasilnya bukan data volume pencarian resmi dan skor ide AI bukan prediksi viral.
+- Upload otomatis ke channel YouTube belum diaktifkan. YouTube API key hanya digunakan untuk riset; upload memerlukan OAuth 2.0 dan izin channel.
+- Ekspor MP4 bergantung pada dukungan browser. Jika browser Android tidak mendukung MediaRecorder MP4, file yang dihasilkan adalah WebM.
+- Periksa fakta dan sumber sebelum mempublikasikan konten.
+
+## Pemeriksaan koneksi
+
+Di aplikasi, tekan **Uji koneksi Gemini & YouTube**. Pemeriksaan ini menguji respons Gemini dan YouTube Data API secara langsung. GitHub Actions juga memeriksa deployment Worker, sintaks JavaScript, storyboard, voice-over, dan visual fallback.
