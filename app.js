@@ -93,7 +93,16 @@ $("add").addEventListener("click",()=>{scenes.push({title:"Adegan baru",descript
 function project(){return {app:"SAMOEDRA ANIMATION LAB",version:"0.5",config:CONFIG,title:$("title").value,storyIdea:$("storyIdea").value,script:$("script").value,scenes,updated:new Date().toISOString()}}
 $("save").addEventListener("click",()=>{try{localStorage.setItem("samoedra-project",JSON.stringify(project()));setStatus("Proyek tersimpan di perangkat ini.","success")}catch(e){setStatus("Penyimpanan tidak tersedia.","error")}});
 $("download").addEventListener("click",()=>downloadBlob(new Blob([JSON.stringify(project(),null,2)],{type:"application/json"}),"samoedra-project.json"));
-function downloadBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+function downloadBlob(blob,name){
+ const bridge=window.SamoedraAndroid;
+ if(bridge&&typeof bridge.startSaveFile==="function"&&typeof FileReader!=="undefined"){
+  const reader=new FileReader();
+  reader.onload=()=>{try{const data=String(reader.result||"").split(",")[1]||"";bridge.startSaveFile(name,blob.type||"application/octet-stream");const chunkSize=256*1024;for(let i=0;i<data.length;i+=chunkSize)bridge.appendSaveFileChunk(data.slice(i,i+chunkSize));bridge.finishSaveFile()}catch(error){setStatus("Gagal mengirim file ke penyimpanan Android: "+error.message,"error")}};
+  reader.onerror=()=>setStatus("Gagal membaca file hasil render.","error");
+  reader.readAsDataURL(blob);return;
+ }
+ const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)
+}
 $("speak").addEventListener("click",()=>{if(!("speechSynthesis"in window)){setStatus("Suara tidak didukung browser ini.","error");return}speechSynthesis.cancel();const text=$("voiceText").value||scenes.map(s=>s.description).join(". ");const u=new SpeechSynthesisUtterance(text);u.lang="id-ID";speechSynthesis.speak(u)});
 $("stop").addEventListener("click",()=>{if("speechSynthesis"in window)speechSynthesis.cancel()});
 function wrap(ctx,text,x,y,maxWidth,lineHeight,maxLines=4){ctx.textAlign="center";let line="",n=0;for(const word of String(text||"").split(/\s+/)){const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxWidth&&line){ctx.fillText(line,x,y);line=word;y+=lineHeight;n++;if(n>=maxLines-1)break}else line=test}if(line)ctx.fillText(line,x,y)}
