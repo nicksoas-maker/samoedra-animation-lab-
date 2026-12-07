@@ -46,9 +46,9 @@ Use a surprising but genuinely factual hook, explain the fact clearly, build cur
 User's optional topic: ${input.topic || "Choose one especially surprising, well-established fact"}.
 Do not include markdown fences.`;
       } else if (action === "generate-story") {
-        const lang = input.language === "Both"
-          ? "Write all story content in Indonesian and English. For each scene include both languages."
-          : "Write all story content in " + (input.language || "Indonesian") + ".";
+        const lang = input.language === "English"
+          ? "Write EVERY user-facing story field (title, logline, script, scene titles, scene descriptions, and visual prompts) in English only. Do not include Indonesian words, translations, bilingual pairs, or mixed-language sentences."
+          : "Tulis SEMUA bagian cerita yang ditampilkan kepada pengguna (judul, logline, naskah, judul adegan, deskripsi adegan, dan prompt visual) hanya dalam Bahasa Indonesia. Jangan sertakan kata-kata bahasa Inggris, terjemahan, pasangan dwibahasa, atau kalimat campuran. Gunakan istilah serapan hanya jika lazim dalam Bahasa Indonesia."
         prompt = `You are a professional anime short-film writer. Create an original anime short story for a 30-second vertical 9:16 animation. Genre: ${input.genre || "Fantasy"}. Visual style: ${input.visual_style || "cinematic anime"}. ${lang} Return ONLY valid JSON with this schema: { "title":string, "logline":string, "script":string, "scenes":[{"title":string,"description":string,"visual_prompt":string,"duration_seconds":number}] }. Create 5 or 6 scenes whose duration_seconds sum to exactly 30. Give a strong hook in first 3 seconds, clear emotional arc, and satisfying ending. Visual prompts must describe cinematic anime framing, consistent character appearance, lighting, camera angle, and action. Keep dialogue concise. User optional title: ${input.title || "AI chooses a compelling title"}. User premise or theme: ${input.premise || "Invent an original compelling premise"}. Build the story around this premise. Do not include markdown fences.`;
       } else {
         return json({ error: "Aksi tidak dikenal." }, 400);
