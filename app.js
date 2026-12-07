@@ -91,10 +91,50 @@ $("speak").addEventListener("click",()=>{if(!("speechSynthesis"in window)){setSt
 $("stop").addEventListener("click",()=>{if("speechSynthesis"in window)speechSynthesis.cancel()});
 function wrap(ctx,text,x,y,maxWidth,lineHeight,maxLines=4){ctx.textAlign="center";let line="",n=0;for(const word of String(text||"").split(/\s+/)){const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxWidth&&line){ctx.fillText(line,x,y);line=word;y+=lineHeight;n++;if(n>=maxLines-1)break}else line=test}if(line)ctx.fillText(line,x,y)}
 function drawFrame(ctx,w,h,scene,index,total,elapsed,duration){
- const g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,"#080510");g.addColorStop(.55,"#211039");g.addColorStop(1,"#080510");ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
- for(let k=0;k<12;k++){const x=w*(.08+k*.075)+Math.sin(elapsed*1.4+k)*36,y=h*.25+Math.cos(elapsed*1.1+k*2)*55,r=25+18*Math.sin(elapsed*2+k);const glow=ctx.createRadialGradient(x,y,2,x,y,r*2);glow.addColorStop(0,"rgba(178,65,255,.28)");glow.addColorStop(1,"rgba(10,0,20,0)");ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,r*2,0,Math.PI*2);ctx.fill()}
- ctx.fillStyle="#d8b4fe";ctx.font="bold 22px system-ui";ctx.textAlign="center";ctx.fillText("SAMOEDRA ANIMATION LAB",w/2,100);
- ctx.fillStyle="#a855f7";ctx.fillRect(w*.12,h*.22,w*.76,5);ctx.fillStyle="#fff";ctx.font="bold 48px system-ui";wrap(ctx,scene.title||("Adegan "+(index+1)),w/2,h*.38,w*.78,58,3);ctx.fillStyle="#e7def5";ctx.font="30px system-ui";wrap(ctx,scene.description,w/2,h*.55,w*.78,43,6);ctx.fillStyle="rgba(255,255,255,.7)";ctx.font="20px system-ui";ctx.fillText("ADEGAN "+(index+1)+" / "+total,w/2,h*.9);ctx.fillStyle="#593079";ctx.fillRect(w*.12,h*.93,w*.76,8);ctx.fillStyle="#d946ef";ctx.fillRect(w*.12,h*.93,w*.76*Math.min(1,elapsed/duration),8)
+ const p=Math.max(0,Math.min(1,elapsed/duration)),seed=index*71+13;
+ const palettes=[["#101a3c","#44215f","#ff9b70"],["#081b35","#164e63","#67e8f9"],["#25103d","#6b245e","#f9a8d4"],["#101b2b","#34515c","#a7f3d0"],["#201333","#5b2c54","#fbbf24"]];
+ const pal=palettes[index%palettes.length],camera=1+p*.045+Math.sin(elapsed*1.4)*.012;
+ ctx.save();ctx.translate(w/2,h/2);ctx.scale(camera,camera);ctx.translate(-w/2,-h/2);
+ const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,pal[0]);sky.addColorStop(.58,pal[1]);sky.addColorStop(1,"#080713");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ // distant moon and stars
+ const moonX=w*(.72+Math.sin(index+elapsed*.12)*.04),moonY=h*.22;
+ const moon=ctx.createRadialGradient(moonX,moonY,4,moonX,moonY,150);moon.addColorStop(0,pal[2]+"cc");moon.addColorStop(1,pal[2]+"00");ctx.fillStyle=moon;ctx.fillRect(moonX-160,moonY-160,320,320);
+ ctx.fillStyle="#fff4e8";ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(moonX,moonY,43,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+ for(let i=0;i<65;i++){const x=((i*137+seed*19)%w),y=((i*223+seed*31)%Math.floor(h*.58));const tw=.35+.65*Math.abs(Math.sin(elapsed*2+i));ctx.globalAlpha=tw;ctx.fillStyle="#fff";ctx.fillRect(x,y,2+(i%3),2+(i%3))}
+ ctx.globalAlpha=1;
+ // layered mountains and skyline
+ const mountain=(base,amp,color,phase)=>{ctx.beginPath();ctx.moveTo(0,h);for(let x=0;x<=w+20;x+=20){const y=base-Math.abs(Math.sin(x*.006+phase))*amp-Math.abs(Math.cos(x*.012+phase))*amp*.3;ctx.lineTo(x,y)}ctx.lineTo(w,h);ctx.closePath();ctx.fillStyle=color;ctx.fill()};
+ mountain(h*.63,115,"#11162d",index*.7);mountain(h*.7,75,"#0b1022",index*.4+2);
+ const forest=/forest|hutan|tree|pohon/i.test((scene.prompt||"")+" "+scene.description);
+ if(forest){for(let i=0;i<13;i++){const x=i*w/12-15,base=h*.78,hh=150+(i*47%150);ctx.fillStyle=i%2?"#0d3b3b":"#123e4b";ctx.beginPath();ctx.moveTo(x,base-hh);ctx.lineTo(x-55,base-35);ctx.lineTo(x-23,base-48);ctx.lineTo(x-70,base+5);ctx.lineTo(x+70,base+5);ctx.lineTo(x+24,base-48);ctx.lineTo(x+57,base-35);ctx.closePath();ctx.fill();ctx.fillStyle="#8de5d0";ctx.globalAlpha=.5;ctx.fillRect(x-2,base-hh+35,4,20);ctx.globalAlpha=1}}
+ else{for(let i=0;i<12;i++){const x=i*w/11-20,bh=100+(i*67%180),bw=50+(i*13%28);ctx.fillStyle=i%2?"#101629":"#151a31";ctx.fillRect(x,h*.78-bh,bw,bh);for(let yy=h*.78-bh+20;yy<h*.78-10;yy+=28)for(let xx=x+10;xx<x+bw-8;xx+=19){ctx.fillStyle=(i+Math.floor(yy))%3?"#f8c978":"#8be9e0";ctx.globalAlpha=.48;ctx.fillRect(xx,yy,6,9)}}ctx.globalAlpha=1}
+ // glowing ground and animated speed streaks
+ const ground=ctx.createLinearGradient(0,h*.76,0,h);ground.addColorStop(0,"#281b3d");ground.addColorStop(1,"#070812");ctx.fillStyle=ground;ctx.fillRect(0,h*.76,w,h*.24);
+ for(let i=0;i<18;i++){const y=h*(.79+(i%8)*.027),x=((i*97+elapsed*(90+i*9))%(w+100))-50;ctx.strokeStyle=pal[2];ctx.globalAlpha=.12+(i%4)*.04;ctx.lineWidth=1+(i%3);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+50+i*3,y-8);ctx.stroke()}ctx.globalAlpha=1;
+ // aura behind the hero
+ const hx=w*(.5+Math.sin(elapsed*1.6+index)*.055),hy=h*.68+Math.sin(elapsed*3)*8;
+ const aura=ctx.createRadialGradient(hx,hy,10,hx,hy,245);aura.addColorStop(0,pal[2]+"66");aura.addColorStop(1,pal[2]+"00");ctx.fillStyle=aura;ctx.fillRect(hx-250,hy-250,500,500);
+ // anime hero: cloak, torso, arms, face and spiky hair
+ ctx.save();ctx.translate(hx,hy);
+ const bob=Math.sin(elapsed*4)*7,lean=Math.sin(p*Math.PI)*.08;ctx.rotate(lean);ctx.translate(0,bob);
+ ctx.fillStyle="#090b19";ctx.beginPath();ctx.moveTo(-38,-105);ctx.quadraticCurveTo(-95,-35,-105,95);ctx.lineTo(-60,80);ctx.lineTo(0,112);ctx.lineTo(58,80);ctx.lineTo(100,95);ctx.quadraticCurveTo(85,-40,38,-105);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#26345b";ctx.beginPath();ctx.moveTo(-35,-88);ctx.lineTo(0,-65);ctx.lineTo(36,-88);ctx.lineTo(54,68);ctx.lineTo(0,100);ctx.lineTo(-55,68);ctx.closePath();ctx.fill();
+ ctx.strokeStyle=pal[2];ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-37,-66);ctx.lineTo(-78,14+Math.sin(elapsed*5)*12);ctx.moveTo(36,-66);ctx.lineTo(78,6-Math.sin(elapsed*5)*12);ctx.stroke();
+ ctx.fillStyle="#f2c7b5";ctx.beginPath();ctx.ellipse(0,-133,39,48,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#151326";ctx.beginPath();ctx.moveTo(-42,-142);ctx.lineTo(-51,-196);ctx.lineTo(-18,-171);ctx.lineTo(-8,-213);ctx.lineTo(13,-174);ctx.lineTo(39,-205);ctx.lineTo(44,-151);ctx.quadraticCurveTo(15,-174,-42,-142);ctx.fill();
+ ctx.fillStyle="#17172c";ctx.fillRect(-26,-137,17,6);ctx.fillRect(10,-137,17,6);ctx.fillStyle="#8cecff";ctx.fillRect(-22,-135,9,4);ctx.fillRect(14,-135,9,4);
+ ctx.strokeStyle="#a45b65";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-7,-111);ctx.lineTo(7,-111);ctx.stroke();
+ // sword and animated energy slash
+ ctx.save();ctx.translate(72,-12);ctx.rotate(-.55+Math.sin(elapsed*2)*.12);ctx.strokeStyle="#dffaff";ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(4,-185);ctx.stroke();ctx.strokeStyle=pal[2];ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(4,-185);ctx.stroke();ctx.strokeStyle="#e8c77c";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(-18,0);ctx.lineTo(18,0);ctx.stroke();ctx.restore();
+ ctx.restore();
+ // energy particles, moving toward camera
+ for(let i=0;i<36;i++){const x=(i*83+Math.sin(elapsed*2+i)*38+elapsed*(22+i%5)*8)%(w+40)-20,y=(i*149+Math.cos(elapsed*1.7+i)*70+Math.floor(elapsed*35+i*13))%(h*.8);const r=2+(i%4);ctx.fillStyle=i%2?pal[2]:"#dffaff";ctx.globalAlpha=.35+.55*Math.abs(Math.sin(elapsed*3+i));ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
+ // scene title and readable caption panel
+ ctx.fillStyle="rgba(5,7,19,.56)";ctx.fillRect(w*.07,h*.055,w*.86,84);ctx.fillStyle=pal[2];ctx.fillRect(w*.07,h*.055,5,84);
+ ctx.textAlign="left";ctx.fillStyle="#fff";ctx.font="800 26px system-ui";ctx.fillText("SAMOEDRA • ANIME SHORT",w*.105,h*.105);ctx.fillStyle="#e8dcff";ctx.font="600 22px system-ui";ctx.fillText("SCENE "+(index+1)+" / "+total,w*.105,h*.145);
+ ctx.fillStyle="rgba(5,7,19,.84)";ctx.beginPath();ctx.roundRect(w*.07,h*.805,w*.86,h*.12,18);ctx.fill();ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="600 27px system-ui";wrap(ctx,scene.description||scene.title,w/2,h*.85,w*.76,34,3);
+ ctx.fillStyle="rgba(255,255,255,.18)";ctx.fillRect(w*.07,h*.95,w*.86,7);ctx.fillStyle=pal[2];ctx.fillRect(w*.07,h*.95,w*.86*p,7);
+ ctx.restore();
 }
 $("renderVideo").addEventListener("click",async()=>{
  if(!scenes.length){setStatus("Buat storyboard terlebih dahulu.","warning");return}
