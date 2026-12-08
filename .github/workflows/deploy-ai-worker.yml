@@ -64,3 +64,31 @@ jobs:
             console.log("::warning::Worker deployed, but OPENAI_API_KEY is not configured. Add it to Cloudflare Worker secrets before using ChatGPT script generation.");
           }
           NODE
+      - name: Test ChatGPT long-form script generation
+        run: |
+          node --input-type=module <<'NODE'
+          const response = await fetch("https://samoedra-animation-lab.nicksoas.workers.dev", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "generate-longform",
+              topic: "Uji koneksi SAMOEDRA",
+              category: "Umum",
+              angle: "Penjelasan singkat dan faktual",
+              duration: 120,
+              language: "Indonesian",
+              aspect_ratio: "16:9"
+            })
+          });
+          const data = await response.json();
+          console.log(JSON.stringify({
+            http_ok: response.ok,
+            provider: "OpenAI",
+            title: data.title,
+            script_characters: data.script?.length || 0,
+            error: data.error
+          }, null, 2));
+          if (!response.ok || !data.title || !data.script || data.script.length < 200) {
+            throw new Error("ChatGPT/OpenAI long-form script test failed: " + (data.error || "empty script response"));
+          }
+          NODE
