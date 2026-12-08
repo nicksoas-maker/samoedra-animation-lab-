@@ -50,6 +50,17 @@ jobs:
           else
             echo "OPENAI_API_KEY GitHub secret not set; retaining any existing Cloudflare Worker secret."
           fi
+      - name: Update ElevenLabs secret when supplied
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$ELEVENLABS_API_KEY" ]; then
+            printf '%s' "$ELEVENLABS_API_KEY" | wrangler secret put ELEVENLABS_API_KEY
+          else
+            echo "ELEVENLABS_API_KEY GitHub secret not set; retaining any existing Cloudflare Worker secret."
+          fi
       - name: Verify active provider configuration
         run: |
           node --input-type=module <<'NODE'
@@ -89,6 +100,11 @@ jobs:
             error: data.error
           }, null, 2));
           if (!response.ok || !data.title || !data.script || data.script.length < 200) {
-            throw new Error("ChatGPT/OpenAI long-form script test failed: " + (data.error || "empty script response"));
+            const error = String(data.error || "empty script response");
+            if (/no credits remaining|insufficient_quota|billing/i.test(error)) {
+              console.log("::warning::OpenAI key is connected, but API credits are exhausted. Add API credits to enable automatic ChatGPT script generation.");
+            } else {
+              throw new Error("ChatGPT/OpenAI long-form script test failed: " + error);
+            }
           }
           NODE
