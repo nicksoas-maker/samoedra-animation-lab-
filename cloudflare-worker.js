@@ -6,7 +6,7 @@ async function openai(env,prompt,temp=.7){
  const model=env.OPENAI_TEXT_MODEL||"gpt-4o-mini";
  const r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},signal:AbortSignal.timeout(90000),body:JSON.stringify({model,temperature:temp,response_format:{type:"json_object"},messages:[{role:"system",content:"Return only valid JSON. Follow the requested output schema exactly."},{role:"user",content:prompt}]})});
  const d=await r.json();
- if(!r.ok)throw Error(d.error?.message||"OpenAI API gagal (HTTP "+r.status+").");
+ if(!r.ok){const message=String(d.error?.message||"OpenAI API gagal (HTTP "+r.status+").");if(/no credits remaining|insufficient_quota|billing/i.test(message))throw Error("Kredit OpenAI API habis. Untuk membuat naskah otomatis, tambahkan saldo API di platform.openai.com/settings/organization/billing. Jika ingin tetap gratis, buat naskah di ChatGPT lalu tempel ke kolom Naskah voice-over.");throw Error(message)}
  const out=d.choices?.[0]?.message?.content;
  if(!out)throw Error("OpenAI tidak mengembalikan hasil teks. Periksa kuota dan akses API.");
  try{return JSON.parse(out)}catch(e){throw Error("OpenAI mengembalikan JSON tidak valid: "+e.message)}
