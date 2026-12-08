@@ -1,36 +1,45 @@
 # SAMOEDRA AI Video Studio
 
-SAMOEDRA adalah workspace produksi video YouTube panjang (hingga 10 menit) dan Shorts. Alur: riset topik, naskah sesuai durasi, storyboard multi-adegan dengan timecode, voice-over ElevenLabs, lalu paket produksi untuk Claude AI.
+SAMOEDRA adalah studio alur kerja pembuatan video panjang YouTube untuk berbagai topik. Aplikasi berfokus pada lima tahap yang saling terhubung.
 
-## Website dan Android
-- Website: https://nicksoas-maker.github.io/samoedra-animation-lab-/
-- Build 3.0: mendukung video panjang 3–10 menit (default 4 menit), rasio YouTube 16:9, storyboard multi-adegan hingga 28 scene, timeline/timecode, dan handoff produksi khusus video panjang.
-- Android: APK debug tersedia sebagai artifact `samoedra-animation-lab-debug-apk` pada workflow **Build SAMOEDRA Android APK** di tab Actions.
-- APK adalah pembungkus Android (WebView) untuk studio web; hasil unduhan disimpan melalui browser/perangkat.
+## Website
+- Aplikasi: https://nicksoas-maker.github.io/samoedra-animation-lab-/
+- Repositori: https://github.com/nicksoas-maker/samoedra-animation-lab-
 
-## Alur
-1. Riset peluang topik melalui saran penelusuran dan sampel video YouTube.
-2. Pilih durasi video panjang atau Shorts, lalu buat dan edit naskah dengan struktur hook, bab pembahasan, payoff, dan penutup.
-3. Buat storyboard multi-adegan berisi narasi, prompt visual, kamera, gerakan, transisi, desain suara, durasi, dan timecode.
-4. Buat gambar tiap adegan (jika layanan gambar tersedia).
-5. Buat voice-over MP3 melalui ElevenLabs.
-6. Unduh paket proyek JSON yang menyertakan gambar dan audio base64, jika aset telah dibuat.
-7. Unggah paket dan instruksi ke Claude atau alat produksi video yang mendukungnya.
+## Alur produksi
+1. **Script — ChatGPT/Gemini**: masukkan topik bebas, pilih durasi (standar 4 menit), lalu buat dan edit naskah.
+2. **Voice-over — ElevenLabs**: hasilkan MP3 dari naskah. Audio menjadi acuan durasi akhir.
+3. **Storyboard & gambar — ChatGPT/AI**: setelah audio dibuat, susun adegan berdasarkan naskah dan panjang audio. Setiap adegan memiliki kutipan narasi, timecode, prompt visual, kamera, gerakan, transisi, dan desain suara. Gambar dibuat tanpa teks atau nomor di dalam visual.
+4. **Prompt Claude — ChatGPT**: siapkan paket proyek JSON berisi naskah, timecode, storyboard, gambar, dan audio, ditambah instruksi produksi.
+5. **Gabungkan di Claude AI**: unggah file JSON dan instruksi yang diunduh; gunakan audio dan gambar yang disertakan sebagai bahan video. Claude/workspace yang digunakan harus mendukung proses penyusunan dan render video.
 
-## Integrasi
-Frontend memakai Cloudflare Worker: `https://samoedra-animation-lab.nicksoas.workers.dev`
+## Format standar
+- Video panjang YouTube horizontal 16:9.
+- Durasi awal 4 menit; tersedia pilihan 3, 5, 6, 8, dan 10 menit.
+- Topik bebas, tidak dibatasi weton atau kategori tertentu.
+- Tidak ada alur Shorts, riset peluang konten, fitur publikasi, atau pemeriksaan video di antarmuka utama.
 
-Secrets yang mungkin diperlukan pada Cloudflare Worker:
-- `GEMINI_API_KEY` untuk penulisan naskah dan storyboard.
-- `YOUTUBE_API_KEY` untuk riset YouTube.
-- `OPENAI_API_KEY` untuk gambar AI (dan opsi TTS OpenAI di Worker).
+## Cara memakai
+1. Masukkan topik dan pilih durasi.
+2. Buat naskah, lalu periksa/edit.
+3. Masukkan ElevenLabs Voice ID dan buat voice-over MP3.
+4. Setelah audio tersedia, buat storyboard.
+5. Buat gambar untuk semua adegan bila diperlukan.
+6. Buat paket Claude. Unduh kedua file yang disiapkan, lalu unggah ke Claude AI. JSON berisi aset audio dan gambar dalam bentuk base64; ukuran file dapat besar.
+7. Minta Claude menggabungkan audio dan visual sesuai prompt. Jangan anggap MP4 sudah jadi sebelum proses render benar-benar selesai.
+
+## Integrasi dan konfigurasi
+Frontend menggunakan Cloudflare Worker: `https://samoedra-animation-lab.nicksoas.workers.dev`.
+
+Simpan API key hanya sebagai Worker secrets, jangan di frontend atau repository:
+- `GEMINI_API_KEY` untuk naskah dan storyboard.
+- `OPENAI_API_KEY` untuk gambar AI (atau fallback ilustrasi jika layanan gambar tidak tersedia).
 - `ELEVENLABS_API_KEY` untuk voice-over ElevenLabs.
 
-Jangan menaruh API key di frontend, repository publik, atau chat. Simpan sebagai Worker secret di Cloudflare.
+Pilihan model Gemini dapat diatur melalui `GEMINI_TEXT_MODEL`; model gambar melalui `OPENAI_IMAGE_MODEL`. Worker yang sudah terpasang harus memiliki secrets tersebut agar fitur berjalan. API gambar dan ElevenLabs dapat menggunakan kuota/kredit berbayar.
 
 ## Batasan penting
-- Riset YouTube memakai autocomplete/saran penelusuran dan sampel video publik. Skor peluang adalah estimasi, bukan volume pencarian resmi atau jaminan viral.
-- API OpenAI dan ElevenLabs dapat memerlukan kredit/kuota berbayar.
-- SAMOEDRA menyiapkan paket produksi dan instruksi terperinci untuk Claude; aplikasi tidak mengklaim Claude dapat merender MP4 melalui API otomatis. Animasi 3D melalui Blender bergantung pada ketersediaan Claude Code/workspace, Python, Blender, dan FFmpeg. Kemampuan membuat video bergantung pada produk/alat yang digunakan di sisi Claude.
-- Upload ke YouTube dilakukan manual oleh pemilik channel.
-- Periksa fakta, sumber, hak penggunaan visual, musik, dan suara sebelum publikasi.
+- Storyboard membagi kutipan naskah ke dalam timecode berdasarkan durasi audio; ini bukan transkrip word-level alignment. Claude harus menyelaraskan subtitle dan edit akhir dengan audio MP3 asli.
+- Aplikasi menyiapkan paket dan instruksi; aplikasi tidak mengendalikan Claude secara langsung dan tidak mengklaim telah merender MP4.
+- Render MP4, animasi kamera/objek, atau animasi 3D hanya dapat dilakukan jika fitur/workspace Claude dan alat yang tersedia mendukungnya.
+- Verifikasi fakta, sumber, hak penggunaan visual, musik, dan suara sebelum publikasi.
