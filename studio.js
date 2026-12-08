@@ -79,7 +79,7 @@ function downloadFileBlob(blob,name){
 $("renderVideo").addEventListener("click",async()=>{
  if(!storyboard.length){status("renderStatus","Buat storyboard terlebih dahulu.","warning");return}
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){status("renderStatus","Browser ini belum mendukung perekaman video. Gunakan Chrome versi terbaru.","error");return}
- const button=$("renderVideo");button.disabled=true;status("renderStatus","Menyiapkan video vertikal dari storyboard...","loading");
+ const button=$("renderVideo");button.disabled=true;status("renderStatus","Menyiapkan video "+($("videoFormat")?.value||"9:16")+" dari storyboard...","loading");
  try{
   status("renderStatus","Memuat seluruh gambar adegan dan menyiapkan audio...","loading");await preloadSceneImages();const canvas=document.createElement("canvas");const format=$("videoFormat")?.value||"9:16";const dimensions=format==="16:9"?[1920,1080]:format==="1:1"?[1080,1080]:[1080,1920];canvas.width=dimensions[0];canvas.height=dimensions[1];
   const ctx=canvas.getContext("2d");if(!ctx)throw Error("Canvas tidak tersedia.");
@@ -88,7 +88,7 @@ $("renderVideo").addEventListener("click",async()=>{
   const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000}),chunks=[];
   recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
   const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=()=>reject(Error("Perekaman video gagal."))});
-  let durations=storyboard.map(s=>Math.max(2,Number(s.duration_seconds)||5));let total=durations.reduce((a,b)=>a+b,0);if(generatedVoiceBuffer&&generatedVoiceBuffer.duration>total){const expanded=generatedVoiceBuffer.duration;const factor=expanded/total;durations=durations.map((v,i)=>i===durations.length-1?expanded-durations.slice(0,-1).reduce((a,b)=>a+b,0):v*factor);total=expanded;}
+  let durations=storyboard.map(s=>Math.max(2,Number(s.duration_seconds)||5));let total=durations.reduce((a,b)=>a+b,0);if(generatedVoiceBuffer&&generatedVoiceBuffer.duration>0&&total>0){const target=generatedVoiceBuffer.duration;const factor=target/total;durations=durations.map((v,i)=>i===durations.length-1?Math.max(.1,target-durations.slice(0,-1).reduce((a,b)=>a+b,0)):v*factor);total=durations.reduce((a,b)=>a+b,0);}
   let elapsed=0;recorder.start(250);if(audioSource)audioSource.start();
   for(let i=0;i<storyboard.length;i++){
    const scene=storyboard[i],duration=durations[i],start=performance.now();
@@ -99,7 +99,7 @@ $("renderVideo").addEventListener("click",async()=>{
   const videoUrl=URL.createObjectURL(blob);$("videoPreview").src=videoUrl;$("videoPreviewWrap").hidden=false;
   const isMp4=mime.startsWith("video/mp4");downloadFileBlob(blob,isMp4?"samoedra-video.mp4":"samoedra-video.webm");
   status("renderStatus","Video berhasil dibuat dengan audio voice-over. Format: "+(isMp4?"MP4":"WebM (browser ini belum mendukung ekspor MP4 langsung)")+".","success");
-  $("renderProgress").textContent="Selesai • "+Math.round(total)+" detik • 1080 × 1920 • "+(isMp4?"MP4":"WebM");
+  $("renderProgress").textContent="Selesai • "+Math.round(total)+" detik • "+canvas.width+" × "+canvas.height+" • "+format+" • "+(isMp4?"MP4":"WebM");
  }catch(e){status("renderStatus","Render gagal: "+e.message,"error");$("renderProgress").textContent="Render belum selesai."}
  finally{button.disabled=false}
 });
