@@ -81,7 +81,7 @@ $("renderVideo").addEventListener("click",async()=>{
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){status("renderStatus","Browser ini belum mendukung perekaman video. Gunakan Chrome versi terbaru.","error");return}
  const button=$("renderVideo");button.disabled=true;status("renderStatus","Menyiapkan video vertikal dari storyboard...","loading");
  try{
-  status("renderStatus","Memuat seluruh gambar adegan dan menyiapkan audio...","loading");await preloadSceneImages();const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=1920;
+  status("renderStatus","Memuat seluruh gambar adegan dan menyiapkan audio...","loading");await preloadSceneImages();const canvas=document.createElement("canvas");const format=$("videoFormat")?.value||"9:16";const dimensions=format==="16:9"?[1920,1080]:format==="1:1"?[1080,1080]:[1080,1920];canvas.width=dimensions[0];canvas.height=dimensions[1];
   const ctx=canvas.getContext("2d");if(!ctx)throw Error("Canvas tidak tersedia.");
   const stream=canvas.captureStream(25);let audioContext=null,audioSource=null,audioDestination=null;if(generatedVoiceBuffer){audioContext=new AudioContext();await audioContext.resume();audioDestination=audioContext.createMediaStreamDestination();audioSource=audioContext.createBufferSource();audioSource.buffer=generatedVoiceBuffer;audioSource.connect(audioDestination);audioDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track))}const mime=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(x=>MediaRecorder.isTypeSupported(x));
   if(!mime)throw Error("Format WebM tidak didukung browser ini.");
@@ -97,7 +97,7 @@ $("renderVideo").addEventListener("click",async()=>{
   recorder.stop();await stopped;stream.getTracks().forEach(track=>track.stop());if(audioContext)await audioContext.close();
   const blob=new Blob(chunks,{type:mime});if(!blob.size)throw Error("File video kosong.");
   const videoUrl=URL.createObjectURL(blob);$("videoPreview").src=videoUrl;$("videoPreviewWrap").hidden=false;
-  const isMp4=mime.startsWith("video/mp4");downloadFileBlob(blob,isMp4?"samoedra-shorts.mp4":"samoedra-shorts.webm");
+  const isMp4=mime.startsWith("video/mp4");downloadFileBlob(blob,isMp4?"samoedra-video.mp4":"samoedra-video.webm");
   status("renderStatus","Video berhasil dibuat dengan audio voice-over. Format: "+(isMp4?"MP4":"WebM (browser ini belum mendukung ekspor MP4 langsung)")+".","success");
   $("renderProgress").textContent="Selesai • "+Math.round(total)+" detik • 1080 × 1920 • "+(isMp4?"MP4":"WebM");
  }catch(e){status("renderStatus","Render gagal: "+e.message,"error");$("renderProgress").textContent="Render belum selesai."}
@@ -127,4 +127,12 @@ $("generateVoice").addEventListener("click",async()=>{
   status("aiVoiceStatus","Voice-over AI siap. Audio akan disatukan ke video saat render.","success");
  }catch(e){generatedVoiceBuffer=null;status("aiVoiceStatus","Voice-over AI gagal: "+e.message+" Periksa OPENAI_API_KEY, akses model TTS, dan billing API.","error")}
  finally{b.disabled=false}
+});
+
+$("downloadClaude")?.addEventListener("click",()=>{
+ const format=$("videoFormat")?.value||"9:16";
+ const project={app:"SAMOEDRA AI SHORTS STUDIO",handoff:"Claude AI video production",format,topic:$("topic").value,language:$("language").value,duration:$("duration").value,visual_style:$("visualStyle").value,script:$("script").value,storyboard:storyboard.map((s,i)=>({...s,scene_number:i+1})),voice_over:{provider:"ElevenLabs",instruction:"Generate natural Indonesian narration with emotional pacing. Preserve exact script wording. Import supplied MP3 audio into the edit."},render_instructions:"Create a finished video, not a static slideshow. Animate each scene with meaningful camera movement and environmental motion; keep character identity consistent; synchronize each scene to narration; add readable Indonesian subtitles, subtle music and sound effects. Export MP4 in the selected aspect ratio. Do not invent missing assets; report unavailable capabilities.",created_at:new Date().toISOString()};
+ const blob=new Blob([JSON.stringify(project,null,2)],{type:"application/json"});
+ downloadFileBlob(blob,"samoedra-claude-production-package.json");
+ status("renderStatus","Paket instruksi Claude AI berhasil disiapkan. Sertakan gambar adegan dan audio ElevenLabs saat mengirim ke Claude.","success");
 });
