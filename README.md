@@ -7,9 +7,9 @@ SAMOEDRA adalah studio alur kerja pembuatan video panjang YouTube untuk berbagai
 - Repositori: https://github.com/nicksoas-maker/samoedra-animation-lab-
 
 ## Alur produksi
-1. **Script — ChatGPT/Gemini**: masukkan topik bebas, pilih durasi (standar 4 menit), lalu buat dan edit naskah.
+1. **Script — ChatGPT (OpenAI API)**: masukkan topik bebas, pilih durasi (standar 4 menit), lalu buat dan edit naskah.
 2. **Voice-over — ElevenLabs**: hasilkan MP3 dari naskah. Audio menjadi acuan durasi akhir.
-3. **Storyboard & gambar — ChatGPT/AI**: setelah audio dibuat, susun adegan berdasarkan naskah dan panjang audio. Setiap adegan memiliki kutipan narasi, timecode, prompt visual, kamera, gerakan, transisi, dan desain suara. Gambar dibuat tanpa teks atau nomor di dalam visual.
+3. **Storyboard & gambar — ChatGPT (OpenAI API)**: setelah audio dibuat, susun adegan berdasarkan naskah dan panjang audio. Setiap adegan memiliki kutipan narasi, timecode, prompt visual, kamera, gerakan, transisi, dan desain suara. Gambar dibuat tanpa teks atau nomor di dalam visual.
 4. **Prompt Claude — ChatGPT**: siapkan paket proyek JSON berisi naskah, timecode, storyboard, gambar, dan audio, ditambah instruksi produksi.
 5. **Gabungkan di Claude AI**: unggah file JSON dan instruksi yang diunduh; gunakan audio dan gambar yang disertakan sebagai bahan video. Claude/workspace yang digunakan harus mendukung proses penyusunan dan render video.
 
@@ -32,11 +32,10 @@ SAMOEDRA adalah studio alur kerja pembuatan video panjang YouTube untuk berbagai
 Frontend menggunakan Cloudflare Worker: `https://samoedra-animation-lab.nicksoas.workers.dev`.
 
 Simpan API key hanya sebagai Worker secrets, jangan di frontend atau repository:
-- `GEMINI_API_KEY` untuk naskah dan storyboard.
-- `OPENAI_API_KEY` untuk gambar AI (atau fallback ilustrasi jika layanan gambar tidak tersedia).
+- `OPENAI_API_KEY` untuk naskah, storyboard, dan gambar AI.
 - `ELEVENLABS_API_KEY` untuk voice-over ElevenLabs.
 
-Pilihan model Gemini dapat diatur melalui `GEMINI_TEXT_MODEL`; model gambar melalui `OPENAI_IMAGE_MODEL`. Worker yang sudah terpasang harus memiliki secrets tersebut agar fitur berjalan. API gambar dan ElevenLabs dapat menggunakan kuota/kredit berbayar.
+Model teks dapat diatur melalui `OPENAI_TEXT_MODEL`; model gambar melalui `OPENAI_IMAGE_MODEL`. Worker yang sudah terpasang harus memiliki secrets tersebut agar fitur berjalan. API gambar dan ElevenLabs dapat menggunakan kuota/kredit berbayar.
 
 ## Batasan penting
 - Storyboard membagi kutipan naskah ke dalam timecode berdasarkan durasi audio; ini bukan transkrip word-level alignment. Claude harus menyelaraskan subtitle dan edit akhir dengan audio MP3 asli.
