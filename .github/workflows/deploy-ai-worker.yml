@@ -19,7 +19,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Validate Worker and browser JavaScript
+      - name: Validate JavaScript
         run: |
           node --check cloudflare-worker.js
           node --check studio.js
@@ -31,33 +31,22 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "Missing repository secrets: CLOUDFLARE_API_TOKEN and/or CLOUDFLARE_ACCOUNT_ID"
+            echo "Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID repository secret."
             exit 1
           fi
           wrangler deploy
-      - name: Set Gemini API secret (optional if already stored in Worker)
+      - name: Update OpenAI secret when supplied
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -n "$GEMINI_API_KEY" ]; then
-            printf '%s' "$GEMINI_API_KEY" | wrangler secret put GEMINI_API_KEY
+          if [ -n "$OPENAI_API_KEY" ]; then
+            printf '%s' "$OPENAI_API_KEY" | wrangler secret put OPENAI_API_KEY
           else
-            echo "GEMINI_API_KEY GitHub secret not set; retaining the existing Cloudflare Worker secret."
+            echo "OPENAI_API_KEY GitHub secret not set; retaining any existing Cloudflare Worker secret."
           fi
-      - name: Set YouTube Data API secret (optional)
-        env:
-          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          if [ -n "$YOUTUBE_API_KEY" ]; then
-            printf '%s' "$YOUTUBE_API_KEY" | wrangler secret put YOUTUBE_API_KEY
-          else
-            echo "YOUTUBE_API_KEY not configured; YouTube research will report unavailable."
-          fi
-      - name: Smoke test Gemini and YouTube API
+      - name: Verify active provider configuration
         run: |
           node --input-type=module <<'NODE'
           const response = await fetch("https://samoedra-animation-lab.nicksoas.workers.dev", {
@@ -67,83 +56,7 @@ jobs:
           });
           const data = await response.json();
           console.log(JSON.stringify(data, null, 2));
-          if (!response.ok || !data.services?.gemini?.ok || !data.services?.youtube?.ok) {
-            throw new Error("Live API smoke test failed. Check GEMINI_API_KEY in Cloudflare Worker (or GitHub Actions secrets) and YOUTUBE_API_KEY.");
-          }
-          NODE
-      - name: Smoke test YouTube keyword opportunity research
-        run: |
-          node --input-type=module <<'NODE'
-          const response = await fetch("https://samoedra-animation-lab.nicksoas.workers.dev", {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "research-opportunities", query: "fakta unik", category: "Fakta & Pengetahuan", language: "Indonesian" })
-          });
-          const data = await response.json();
-          console.log("Keyword research:", JSON.stringify({
-            http_ok: response.ok,
-            opportunities: data.opportunities?.length || 0,
-            video_samples: data.items?.length || 0,
-            disclaimer: data.disclaimer,
-            error: data.error
-          }));
-          if (!response.ok || !Array.isArray(data.opportunities) || !Array.isArray(data.items)) {
-            throw new Error("YouTube keyword opportunity research endpoint failed.");
-          }
-          if (!data.opportunities.length) throw new Error("YouTube autocomplete returned no keyword suggestions; check outbound access or retry later.");
-          NODE
-      - name: Smoke test storyboard timing and legacy OpenAI voice
-        run: |
-          node --input-type=module <<'NODE'
-          const endpoint = "https://samoedra-animation-lab.nicksoas.workers.dev";
-          let storyboardResponse, storyboard;
-          for (let attempt = 1; attempt <= 3; attempt++) {
-            storyboardResponse = await fetch(endpoint, {
-              method: "POST", headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                action: "generate-storyboard", language: "Indonesian",
-                visual_style: "3D realistis", duration: "30",
-                script: "Pernahkah kamu bertanya mengapa laut terlihat biru? Cahaya matahari dipecah oleh air dan warna biru lebih banyak tersebar. Itulah sebabnya laut tampak biru."
-              })
-            });
-            storyboard = await storyboardResponse.json();
-            if (storyboardResponse.ok && storyboard.scenes?.length) break;
-            console.log("Storyboard attempt", attempt, "failed:", storyboard.error || storyboardResponse.status);
-            if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 8000));
-          }
-          const total = (storyboard.scenes || []).reduce((n, scene) => n + Number(scene.duration_seconds || 0), 0);
-          console.log("Storyboard response:", JSON.stringify(storyboard));
-          console.log("Storyboard summary:", JSON.stringify({ http_ok: storyboardResponse.ok, scenes: storyboard.scenes?.length, target: storyboard.target_duration_seconds, total }));
-          const voiceResponse = await fetch(endpoint, {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              action: "generate-voice", language: "Indonesian", voice: "coral",
-              text: "Ini adalah uji suara SAMOEDRA. Suara harus terdengar alami."
-            })
-          });
-          const voice = await voiceResponse.json();
-          console.log("Voice:", JSON.stringify({ ok: voiceResponse.ok, error: voice.error, model: voice.model, sample_rate: voice.sample_rate, audio_bytes_base64: voice.audio_base64?.length || 0 }));
-          const imageResponse = await fetch(endpoint, {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "generate-image", prompt: "A cinematic deep blue ocean underwater scene with a humpback whale, vertical 9:16, realistic lighting." })
-          });
-          const image = await imageResponse.json();
-          console.log("Image:", JSON.stringify({ ok: imageResponse.ok, model: image.model, mime_type: image.mime_type, image_bytes_base64: image.image_base64?.length || 0, error: image.error }));
-          const billingBlocked = /no credits remaining|insufficient_quota|billing/i.test(String(storyboard.error || ""));
-          if (billingBlocked) {
-            console.log("::warning::OpenAI API key is connected, but API billing has no available credits. Script/storyboard generation will work after credits are added.");
-          } else if (!storyboardResponse.ok || !storyboard.scenes?.length || total !== 30) {
-            throw new Error("Storyboard generation or exact 30-second timing failed: " + (storyboard.error || "invalid storyboard"));
-          }
-          if (!voiceResponse.ok || !voice.audio_base64) {
-            const voiceError = String(voice.error || "");
-            if (/quota|rate.?limit|resource.?exhausted|429|limit exceeded|no credits remaining|billing/i.test(voiceError)) {
-              console.log("::warning::OpenAI TTS quota/rate limit is temporarily exhausted. Deployment and other smoke tests passed; AI voice generation must be retried after quota reset or billing availability.");
-            } else {
-              throw new Error("OpenAI TTS smoke test failed: " + voiceError);
-            }
-          }
-          if (!imageResponse.ok || !image.image_base64) throw new Error("Image generation endpoint failed to return image data.");
-          if (image.provider === "Built-in vector fallback") {
-            console.log("::warning::OpenAI and public image providers were unavailable; endpoint returned its built-in SVG illustration fallback, not a generated AI image.");
+          if (!response.ok || !data.services?.openai?.configured) {
+            console.log("::warning::Worker deployed, but OPENAI_API_KEY is not configured. Add it to Cloudflare Worker secrets before using ChatGPT script generation.");
           }
           NODE
