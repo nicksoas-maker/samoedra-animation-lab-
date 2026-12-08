@@ -22,9 +22,15 @@ if(action==="generate-elevenlabs-voice"){
  if(!text)return json({error:"Naskah voice-over kosong."},400);
  if(!voiceId)return json({error:"Masukkan ElevenLabs Voice ID terlebih dahulu."},400);
  if(!env.ELEVENLABS_API_KEY)return json({error:"Secret ELEVENLABS_API_KEY belum dipasang di Cloudflare Worker."},503);
- const style=String(input.style||"Natural expressive storyteller delivery with varied pacing, clear pauses, and warm emphasis.").slice(0,500);
- const language=input.language==="English"?"Speak naturally in English. ":"Speak naturally in Indonesian. ";
- const r=await fetch("https://api.elevenlabs.io/v1/text-to-speech/"+encodeURIComponent(voiceId),{method:"POST",headers:{"xi-api-key":env.ELEVENLABS_API_KEY,"Content-Type":"application/json","Accept":"audio/mpeg"},signal:AbortSignal.timeout(90000),body:JSON.stringify({text,model_id:"eleven_multilingual_v2",voice_settings:{stability:0.42,similarity_boost:0.78,style:0.35,use_speaker_boost:true},language_code:input.language==="English"?"en":"id"})});
+ const style=String(input.style||"Natural expressive storyteller delivery with varied pacing, clear pauses, and warm emphasis.").slice(0,500).toLowerCase();
+ // Map the selected delivery emotion to ElevenLabs controls that the API actually supports.
+ const dramatic=/dramatic|intense|serious|authoritative/.test(style);
+ const mysterious=/mysterious|suspenseful|restrained/.test(style);
+ const curious=/curious|intrigued/.test(style);
+ const warm=/warm|friendly|reassuring/.test(style);
+ const stability=dramatic?0.28:mysterious?0.58:curious?0.36:warm?0.48:0.42;
+ const voiceStyle=dramatic?0.62:mysterious?0.22:curious?0.48:warm?0.38:0.35;
+ const r=await fetch("https://api.elevenlabs.io/v1/text-to-speech/"+encodeURIComponent(voiceId),{method:"POST",headers:{"xi-api-key":env.ELEVENLABS_API_KEY,"Content-Type":"application/json","Accept":"audio/mpeg"},signal:AbortSignal.timeout(90000),body:JSON.stringify({text,model_id:"eleven_multilingual_v2",voice_settings:{stability,similarity_boost:0.78,style:voiceStyle,use_speaker_boost:true},language_code:input.language==="English"?"en":"id"})});
  if(!r.ok){let detail="";try{const e=await r.json();detail=e.detail?.message||e.detail?.status||e.message||""}catch{}return json({error:detail||"ElevenLabs gagal membuat audio (HTTP "+r.status+"). Periksa Voice ID, API key, dan kuota akun."},502)}
  const bytes=new Uint8Array(await r.arrayBuffer());let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
  return json({audio_base64:btoa(binary),mime_type:"audio/mpeg",voice_id:voiceId,model:"eleven_multilingual_v2",provider:"ElevenLabs",delivery_style:style});
