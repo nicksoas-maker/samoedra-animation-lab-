@@ -1,12 +1,12 @@
 {
-  "name": "SAMOEDRA ANIMATION LAB",
-  "short_name": "SAMOEDRA LAB",
+  "name": "SAMOEDRA AI SHORTS STUDIO",
+  "short_name": "SAMOEDRA",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080510",
-  "theme_color": "#160b27",
-  "description": "Studio animasi sederhana untuk HP",
+  "background_color": "#0c0c15",
+  "theme_color": "#10101c",
+  "description": "Studio alur produksi video pendek dengan ChatGPT, ElevenLabs, dan Claude AI.",
   "icons": [
     {
       "src": "icon.svg",
