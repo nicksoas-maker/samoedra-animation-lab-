@@ -129,10 +129,21 @@ $("generateVoice").addEventListener("click",async()=>{
  finally{b.disabled=false}
 });
 
-$("downloadClaude")?.addEventListener("click",()=>{
- const format=$("videoFormat")?.value||"9:16";
- const project={app:"SAMOEDRA AI SHORTS STUDIO",handoff:"Claude AI video production",format,topic:$("topic").value,language:$("language").value,duration:$("duration").value,visual_style:$("visualStyle").value,script:$("script").value,storyboard:storyboard.map((s,i)=>({...s,scene_number:i+1})),voice_over:{provider:"ElevenLabs",instruction:"Generate natural Indonesian narration with emotional pacing. Preserve exact script wording. Import supplied MP3 audio into the edit."},render_instructions:"Create a finished video, not a static slideshow. Animate each scene with meaningful camera movement and environmental motion; keep character identity consistent; synchronize each scene to narration; add readable Indonesian subtitles, subtle music and sound effects. Export MP4 in the selected aspect ratio. Do not invent missing assets; report unavailable capabilities.",created_at:new Date().toISOString()};
- const blob=new Blob([JSON.stringify(project,null,2)],{type:"application/json"});
- downloadFileBlob(blob,"samoedra-claude-production-package.json");
- status("renderStatus","Paket instruksi Claude AI berhasil disiapkan. Sertakan gambar adegan dan audio ElevenLabs saat mengirim ke Claude.","success");
+$("downloadClaude")?.addEventListener("click",async()=>{
+ const button=$("downloadClaude");button.disabled=true;
+ try{
+  const format=$("videoFormat")?.value||"9:16";
+  let audioAsset=null;
+  if(generatedVoiceUrl){
+   const response=await fetch(generatedVoiceUrl);const bytes=new Uint8Array(await response.arrayBuffer());let binary="";
+   for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+   audioAsset={filename:"samoedra-voice-over.mp3",mime_type:"audio/mpeg",base64:btoa(binary)};
+  }
+  const scenes=storyboard.map((scene,i)=>({...scene,scene_number:i+1,image_data_url:scene.imageData||null}));
+  const project={app:"SAMOEDRA AI SHORTS STUDIO",version:"1.4.0",handoff:"Claude AI video production",workflow:["ChatGPT: riset, ide, naskah, storyboard","ElevenLabs: voice-over MP3","Claude AI: produksi video final"],format,topic:$("topic").value,language:$("language").value,duration:$("duration").value,visual_style:$("visualStyle").value,script:$("script").value,storyboard:scenes,assets:{voice_over:audioAsset,images_included:scenes.filter(s=>s.image_data_url).length,images_total:scenes.length},voice_over:{provider:$("voiceProvider")?.value||"elevenlabs",instruction:"Gunakan audio MP3 terlampir sebagai narasi utama. Jangan membuat ulang atau mengubah kata-kata naskah."},render_instructions:"Buat video bergerak sungguhan, bukan slideshow statis. Animasikan tiap adegan dengan gerakan kamera dan gerakan lingkungan yang relevan; jaga konsistensi karakter; sinkronkan adegan dengan audio narasi; tambahkan subtitle sesuai bahasa naskah, musik latar halus, dan efek suara. Ekspor MP4 sesuai rasio yang dipilih. Jika kemampuan atau aset tidak tersedia, jelaskan keterbatasannya dan jangan mengaku sudah merender video.",handoff_note:audioAsset?"Audio MP3 dan gambar yang sudah dibuat disertakan sebagai data di paket ini.":"Audio belum tersedia. Buat voice-over di tahap ElevenLabs sebelum produksi final.",created_at:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(project,null,2)],{type:"application/json"});
+  downloadFileBlob(blob,"samoedra-claude-production-package.json");
+  status("renderStatus","Paket Claude siap: "+scenes.filter(s=>s.image_data_url).length+"/"+scenes.length+" gambar dan "+(audioAsset?"audio MP3":"tanpa audio")+". Unggah JSON ini ke Claude bersama instruksi produksi.","success");
+ }catch(e){status("renderStatus","Gagal menyiapkan paket Claude: "+e.message,"error")}
+ finally{button.disabled=false}
 });
