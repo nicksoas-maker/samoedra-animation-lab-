@@ -120,12 +120,12 @@ $("generateVisuals").addEventListener("click",async()=>{
 function audioBase64ToBytes(base64){const binary=atob(base64),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes.buffer;}
 $("generateVoice").addEventListener("click",async()=>{
  const text=$("script").value.trim();if(!text){status("aiVoiceStatus","Buat naskah terlebih dahulu.","warning");return}
- const b=$("generateVoice");b.disabled=true;status("aiVoiceStatus","OpenAI sedang membuat voice-over...","loading");
- try{const d=await callAI({action:"generate-voice",text,language:$("language").value,voice:"coral",style:"Natural expressive storyteller. Vary pacing, pauses, emphasis and emotional intonation. Sound conversational, not like reading a list."});
+ const b=$("generateVoice");b.disabled=true;status("aiVoiceStatus",(($("voiceProvider")?.value||"elevenlabs")==="elevenlabs"?"ElevenLabs":"OpenAI")+" sedang membuat voice-over...","loading");
+ try{const provider=$("voiceProvider")?.value||"elevenlabs";const d=await callAI(provider==="elevenlabs"?{action:"generate-elevenlabs-voice",text,language:$("language").value,voice_id:$("elevenVoiceId")?.value||"",style:"Natural expressive storyteller. Vary pacing, pauses, emphasis and emotional intonation. Sound conversational, not like reading a list."}:{action:"generate-voice",text,language:$("language").value,voice:"coral",style:"Natural expressive storyteller. Vary pacing, pauses, emphasis and emotional intonation. Sound conversational, not like reading a list."});
   const audioBytes=audioBase64ToBytes(d.audio_base64);const audioContext=new AudioContext();generatedVoiceBuffer=await audioContext.decodeAudioData(audioBytes.slice(0));await audioContext.close();
   generatedVoiceUrl=URL.createObjectURL(new Blob([audioBytes],{type:d.mime_type||"audio/mpeg"}));let audio=$("aiVoicePreview");if(!audio){audio=document.createElement("audio");audio.id="aiVoicePreview";audio.controls=true;$("aiVoiceStatus").after(audio)}audio.src=generatedVoiceUrl;
   status("aiVoiceStatus","Voice-over AI siap. Audio akan disatukan ke video saat render.","success");
- }catch(e){generatedVoiceBuffer=null;status("aiVoiceStatus","Voice-over AI gagal: "+e.message+" Periksa OPENAI_API_KEY, akses model TTS, dan billing API.","error")}
+ }catch(e){generatedVoiceBuffer=null;status("aiVoiceStatus","Voice-over AI gagal: "+e.message+" Untuk ElevenLabs, periksa ELEVENLABS_API_KEY, Voice ID, dan kuota akun.","error")}
  finally{b.disabled=false}
 });
 
