@@ -1,6 +1,6 @@
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
-const lang=l=>l==="English"?"Write only in natural English.":"Tulis hanya dalam Bahasa Indonesia yang alami.";
+const lang=l=>l==="English"?"Write only in natural English.":"Tulis hanya dalam Bahasa Indonesia yang alami."; // OpenAI health-check deployment refresh.
 async function openai(env,prompt,temp=.7){
  if(!env.OPENAI_API_KEY)throw Error("Secret OPENAI_API_KEY belum dipasang di Cloudflare Worker. Tahap naskah dan storyboard menggunakan OpenAI API.");
  const model=env.OPENAI_TEXT_MODEL||"gpt-4o-mini";
