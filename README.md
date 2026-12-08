@@ -3,7 +3,7 @@
 SAMOEDRA adalah workspace produksi konten dengan alur tiga layanan: ChatGPT/OpenAI untuk riset, naskah, dan storyboard; ElevenLabs untuk voice-over; Claude AI untuk tahap produksi video.
 
 ## Website dan Android
-- Website: https://samoedra-animation-lab.pages.dev/
+- Website: https://nicksoas-maker.github.io/samoedra-animation-lab-/
 - Android: APK debug tersedia sebagai artifact `samoedra-animation-lab-debug-apk` pada workflow **Build SAMOEDRA Android APK** di tab Actions.
 - APK adalah pembungkus Android (WebView) untuk studio web; hasil unduhan disimpan melalui browser/perangkat.
 
