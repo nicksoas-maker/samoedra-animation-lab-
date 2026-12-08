@@ -9,6 +9,10 @@ on:
       - ".github/workflows/deploy-ai-worker.yml"
   workflow_dispatch:
 
+concurrency:
+  group: samoedra-worker-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
