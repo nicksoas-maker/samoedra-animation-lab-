@@ -61,6 +61,23 @@ jobs:
           else
             echo "ELEVENLABS_API_KEY GitHub secret not set; retaining any existing Cloudflare Worker secret."
           fi
+      - name: Update Javanese TTS endpoint when supplied
+        env:
+          JAVANESE_TTS_URL: ${{ secrets.JAVANESE_TTS_URL }}
+          JAVANESE_TTS_TOKEN: ${{ secrets.JAVANESE_TTS_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$JAVANESE_TTS_URL" ]; then
+            printf '%s' "$JAVANESE_TTS_URL" | wrangler secret put JAVANESE_TTS_URL
+          else
+            echo "JAVANESE_TTS_URL GitHub secret not set; Javanese TTS remains unavailable until configured in Cloudflare."
+          fi
+          if [ -n "$JAVANESE_TTS_TOKEN" ]; then
+            printf '%s' "$JAVANESE_TTS_TOKEN" | wrangler secret put JAVANESE_TTS_TOKEN
+          else
+            echo "JAVANESE_TTS_TOKEN not set; endpoint will be called without bearer authentication."
+          fi
       - name: Verify active provider configuration
         run: |
           node --input-type=module <<'NODE'
