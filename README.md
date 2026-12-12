@@ -1,44 +1,39 @@
-# SAMOEDRA AI Video Studio
+# SAMOEDRA Animation Lab
 
-SAMOEDRA adalah studio alur kerja pembuatan video panjang YouTube untuk berbagai topik. Aplikasi berfokus pada lima tahap yang saling terhubung.
+Studio produksi video berbasis AI dengan antarmuka mobile-first. Modul Wan 2.1 digunakan untuk mengubah gambar menjadi klip video bergerak.
 
-## Website
-- Aplikasi: https://nicksoas-maker.github.io/samoedra-animation-lab-/
-- Repositori: https://github.com/nicksoas-maker/samoedra-animation-lab-
+## Aplikasi
+- Web: https://nicksoas-maker.github.io/samoedra-animation-lab-/
+- Wan 2.1 Image-to-Video: https://nicksoas-maker.github.io/samoedra-animation-lab-/wan-studio.html
+- Repository: https://github.com/nicksoas-maker/samoedra-animation-lab-
 
 ## Alur produksi
-1. **Script — ChatGPT (OpenAI API)**: masukkan topik bebas, pilih durasi (standar 4 menit), lalu buat dan edit naskah.
-2. **Voice-over — ElevenLabs**: hasilkan MP3 dari naskah. Audio menjadi acuan durasi akhir.
-3. **Storyboard & gambar — ChatGPT (OpenAI API)**: setelah audio dibuat, susun adegan berdasarkan naskah dan panjang audio. Setiap adegan memiliki kutipan narasi, timecode, prompt visual, kamera, gerakan, transisi, dan desain suara. Gambar dibuat tanpa teks atau nomor di dalam visual.
-4. **Prompt Claude — ChatGPT**: siapkan paket proyek JSON berisi naskah, timecode, storyboard, gambar, dan audio, ditambah instruksi produksi.
-5. **Gabungkan di Claude AI**: unggah file JSON dan instruksi yang diunduh; gunakan audio dan gambar yang disertakan sebagai bahan video. Claude/workspace yang digunakan harus mendukung proses penyusunan dan render video.
+1. Siapkan naskah dan voice-over.
+2. Buat storyboard dan gambar untuk setiap adegan.
+3. Buka **Wan 2.1 I2V Studio**, unggah foto, lalu tulis gerakan yang diinginkan.
+4. Server GPU menjalankan Wan 2.1 I2V-14B dan mengembalikan MP4.
+5. Susun klip hasil, voice-over, musik, dan subtitle menjadi video panjang.
 
-## Format standar
-- Video panjang YouTube horizontal 16:9.
-- Durasi awal 4 menit; tersedia pilihan 3, 5, 6, 8, dan 10 menit.
-- Topik bebas, tidak dibatasi weton atau kategori tertentu.
-- Tidak ada alur Shorts, riset peluang konten, fitur publikasi, atau pemeriksaan video di antarmuka utama.
+## Wan 2.1 integration
+Folder `wan-server/` berisi adapter FastAPI untuk model resmi Wan 2.1. Lihat [panduan pemasangan server](wan-server/README.md).
 
-## Cara memakai
-1. Masukkan topik dan pilih durasi.
-2. Buat naskah, lalu periksa/edit.
-3. Masukkan ElevenLabs Voice ID dan buat voice-over MP3.
-4. Setelah audio tersedia, buat storyboard.
-5. Buat gambar untuk semua adegan bila diperlukan.
-6. Buat paket Claude. Unduh kedua file yang disiapkan, lalu unggah ke Claude AI. JSON berisi aset audio dan gambar dalam bentuk base64; ukuran file dapat besar.
-7. Minta Claude menggabungkan audio dan visual sesuai prompt. Jangan anggap MP4 sudah jadi sebelum proses render benar-benar selesai.
+**Penting:** Wan 2.1 bukan model yang berjalan langsung di HP Android. Aplikasi HP adalah pengendali; inferensi harus berjalan di server/komputer dengan GPU NVIDIA, CUDA, kode Wan 2.1, dan bobot model I2V-14B. Server belum otomatis di-hosting oleh GitHub Pages atau Cloudflare. Sebelum digunakan, siapkan server GPU, jalankan API, lalu masukkan URL HTTPS dan token (jika diaktifkan) pada halaman Wan Studio.
 
-## Integrasi dan konfigurasi
-Frontend menggunakan Cloudflare Worker: `https://samoedra-animation-lab.nicksoas.workers.dev`.
+API yang disediakan:
+- `GET /health`
+- `POST /v1/generate` (multipart: image, prompt, size)
+- `GET /v1/jobs/{job_id}`
+- `GET /v1/jobs/{job_id}/video`
 
-Simpan API key hanya sebagai Worker secrets, jangan di frontend atau repository:
-- `OPENAI_API_KEY` untuk naskah, storyboard, dan gambar AI.
-- `ELEVENLABS_API_KEY` untuk voice-over ElevenLabs.
+Server membatasi satu proses generasi pada satu waktu untuk mengurangi risiko kehabisan VRAM. Job tersimpan di memori dan akan hilang jika proses server restart.
 
-Model teks dapat diatur melalui `OPENAI_TEXT_MODEL`; model gambar melalui `OPENAI_IMAGE_MODEL`. Worker yang sudah terpasang harus memiliki secrets tersebut agar fitur berjalan. API gambar dan ElevenLabs dapat menggunakan kuota/kredit berbayar.
+## Komponen lain
+- `voice-studio.html`: studio suara.
+- `studio.js` dan `cloudflare-worker.js`: alur produksi yang sudah ada.
+- Android wrapper menggunakan WebView dan membuka aplikasi web.
 
-## Batasan penting
-- Storyboard membagi kutipan naskah ke dalam timecode berdasarkan durasi audio; ini bukan transkrip word-level alignment. Claude harus menyelaraskan subtitle dan edit akhir dengan audio MP3 asli.
-- Aplikasi menyiapkan paket dan instruksi; aplikasi tidak mengendalikan Claude secara langsung dan tidak mengklaim telah merender MP4.
-- Render MP4, animasi kamera/objek, atau animasi 3D hanya dapat dilakukan jika fitur/workspace Claude dan alat yang tersedia mendukungnya.
-- Verifikasi fakta, sumber, hak penggunaan visual, musik, dan suara sebelum publikasi.
+## Build Android
+Workflow GitHub Actions `.github/workflows/build-android.yml` membuat debug APK dari proyek Android. Workflow build tidak berarti Wan GPU backend sudah tersedia.
+
+## Lisensi
+Wan 2.1 upstream: https://github.com/Wan-Video/Wan2.1 — periksa lisensi dan ketentuan model upstream sebelum penggunaan. Adapter SAMOEDRA disediakan sebagai kode integrasi.
