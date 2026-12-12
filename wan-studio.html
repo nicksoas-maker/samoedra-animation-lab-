@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0c15"><meta name="description" content="SAMOEDRA Wan 2.1 AI Image-to-Video Studio">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css">
+<title>SAMOEDRA — Wan 2.1 AI Video</title>
+<style>
+.wan-shell{max-width:760px;margin:auto;padding:22px 14px 54px}.wan-card{background:linear-gradient(145deg,#181827,#13131f);border:1px solid #303047;border-radius:18px;padding:18px;margin:14px 0}.wan-title{font-size:clamp(28px,7vw,44px);line-height:1.05;margin:8px 0 12px}.wan-title em{font-style:normal;color:#76e4d0}.wan-muted{color:#a4a3b8;font-size:13px}.wan-label{display:block;color:#c7c6d7;font-size:12px;font-weight:700;margin:14px 0 7px}.wan-input{width:100%;background:#0e0e19;color:#f3f2fa;border:1px solid #3a394f;border-radius:11px;padding:12px;font:inherit}.wan-btn{width:100%;border:0;border-radius:11px;padding:14px;font-weight:800;margin-top:14px;background:linear-gradient(100deg,#76e4d0,#b7aaff);color:#10151b}.wan-preview{width:100%;max-height:360px;object-fit:contain;border-radius:12px;background:#090910;margin-top:12px}.wan-status{padding:12px;border-radius:10px;background:#202033;color:#c8c6dd;font-size:12px;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere}.wan-status[data-kind=error]{background:#3b2029;color:#ffc0c8}.wan-status[data-kind=success]{background:#15342f;color:#9af1d9}.wan-status[data-kind=busy]{background:#242341;color:#d2ccff}.wan-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wan-link{color:#76e4d0;font-weight:700}.wan-video{width:100%;margin-top:12px;border-radius:12px;background:#000}.wan-warning{border-left:3px solid #e7b65b;padding:10px 12px;background:#2b2519;color:#e8d7b4;border-radius:8px;font-size:12px;margin-top:14px}
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html"><img src="icon.svg" alt=""><span><b>SAMOEDRA</b><small>WAN 2.1 IMAGE TO VIDEO</small></span></a><a class="top-note" href="index.html" style="text-decoration:none">STUDIO UTAMA ↗</a></header>
+<main class="wan-shell">
+<div class="eyebrow">AI GENERATIVE VIDEO · IMAGE TO VIDEO</div>
+<h1 class="wan-title">Foto menjadi<br><em>video bergerak.</em></h1>
+<p class="wan-muted">Unggah satu foto, jelaskan gerakannya, lalu Wan 2.1 membuat klip video AI. Hasil MP4 diproses di server GPU, bukan di HP.</p>
+<section class="wan-card">
+<label class="wan-label" for="server">Alamat server Wan 2.1 (HTTPS)</label>
+<input class="wan-input" id="server" type="url" placeholder="https://alamat-server-gpu-anda">
+<label class="wan-label" for="token">API token (jika server mengaktifkan token)</label>
+<input class="wan-input" id="token" type="password" autocomplete="off" placeholder="Bearer token">
+<label class="wan-label" for="photo">Foto sumber (JPG / PNG / WebP, maks. 20 MB)</label>
+<input class="wan-input" id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+<img id="photoPreview" class="wan-preview" hidden alt="Pratinjau foto yang dipilih">
+<label class="wan-label" for="prompt">Gerakan yang diinginkan</label>
+<textarea class="wan-input" id="prompt" rows="4" placeholder="Contoh: The woman slowly turns her head toward the camera, gently smiles, natural blinking, subtle hair movement in a soft breeze, cinematic camera push-in."></textarea>
+<div class="wan-grid">
+<div><label class="wan-label" for="size">Orientasi video</label><select class="wan-input" id="size"><option value="832*480">Landscape 16:9 · 480p</option><option value="480*832">Portrait 9:16 · 480p</option></select></div>
+<div><label class="wan-label" for="model">Model AI</label><input class="wan-input" id="model" value="Wan 2.1 I2V 14B" readonly></div>
+</div>
+<button class="wan-btn" id="generate">✦ BUAT VIDEO DENGAN WAN 2.1</button>
+<div id="status" class="wan-status" role="status">Belum tersambung. Masukkan alamat server GPU Wan 2.1 yang sudah dipasang terlebih dahulu.</div>
+<div id="result" hidden><video id="output" class="wan-video" controls playsinline></video><a id="download" class="wan-link" download="samoedra-wan21.mp4">Unduh video MP4 ↗</a></div>
+<div class="wan-warning"><b>Perlu server GPU.</b> Model Wan 2.1 tidak berjalan langsung di Android. Kode server tersedia di folder <code>wan-server</code> pada GitHub, tetapi server GPU belum di-hosting atau diaktifkan. Mengisi URL contoh tidak akan membuat AI berjalan.</div>
+</section>
+<section class="wan-card">
+<h2 style="margin:0 0 8px">Status koneksi</h2>
+<p class="wan-muted">Setelah server Wan 2.1 aktif, tekan cek koneksi untuk memastikan endpoint siap.</p>
+<button class="btn secondary" id="health">Cek koneksi server</button>
+<p class="wan-muted">Dokumentasi server: <a class="wan-link" href="https://github.com/nicksoas-maker/samoedra-animation-lab-/tree/main/wan-server">GitHub · wan-server</a></p>
+</section>
+</main>
+<script src="wan-studio.js?v=1"></script>
+</body></html>
