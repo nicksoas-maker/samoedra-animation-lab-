@@ -13,7 +13,7 @@ async function openai(env,prompt,temp=.7){
 }
 export default{async fetch(request,env){if(request.method==="OPTIONS")return new Response(null,{headers:cors});if(request.method!=="POST")return json({error:"Gunakan metode POST."},405);try{const input=await request.json(),action=input.action||"generate-story";
 
-if(action==="health-check"){const services={openai:{configured:Boolean(env.OPENAI_API_KEY),model:env.OPENAI_TEXT_MODEL||"gpt-4o-mini"},elevenlabs:{configured:Boolean(env.ELEVENLABS_API_KEY)},image:{configured:Boolean(env.OPENAI_API_KEY),model:env.OPENAI_IMAGE_MODEL||"gpt-image-1"}};return json({ok:services.openai.configured,provider:"OpenAI",services},services.openai.configured?200:503)}
+if(action==="health-check"){const services={openai:{configured:Boolean(env.OPENAI_API_KEY),model:env.OPENAI_TEXT_MODEL||"gpt-4o-mini"},elevenlabs:{configured:Boolean(env.ELEVENLABS_API_KEY)},javanese_tts:{configured:Boolean(env.JAVANESE_TTS_URL),provider:"self-hosted open-source endpoint"},image:{configured:Boolean(env.OPENAI_API_KEY),model:env.OPENAI_IMAGE_MODEL||"gpt-image-1"}};return json({ok:services.openai.configured,provider:"OpenAI",services},services.openai.configured?200:503)}
 if(action==="generate-javanese-voice"){
  const text=String(input.text||"").trim();
  if(!text)return json({error:"Naskah voice-over kosong."},400);
