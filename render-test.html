@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10101c"><title>SAMOEDRA — Uji Render MP4</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1020;color:#f4f6ff}
+*{box-sizing:border-box}body{margin:0;padding:16px;max-width:760px;margin:auto}.top{padding:12px 0 20px}h1{font-size:25px;margin:0 0 6px}.muted{color:#aab3ca;font-size:14px;line-height:1.5}.card{background:#151d32;border:1px solid #293653;border-radius:16px;padding:15px;margin:12px 0}
+label{display:block;font-size:14px;margin:12px 0 6px}input{width:100%;padding:12px;border-radius:10px;background:#0d1528;color:white;border:1px solid #3b4b6d}
+canvas{width:100%;aspect-ratio:16/9;background:#070b14;border-radius:12px;display:block}
+button{width:100%;padding:14px;border:0;border-radius:12px;background:#4f7cff;color:white;font-weight:700;font-size:15px;margin-top:12px}button:disabled{opacity:.5}
+#status{white-space:pre-wrap;font-size:13px;line-height:1.5;color:#c8d3ea;margin-top:12px}a.download{display:block;padding:14px;text-align:center;background:#167b59;color:white;border-radius:12px;text-decoration:none;font-weight:700;margin-top:12px}
+small{color:#9eabc5}.warning{color:#ffd18a}
+</style></head>
+<body>
+<header class="top"><div class="muted">SAMOEDRA ANIMATION LAB · PROTOTIPE</div><h1>Uji Render Video di HP</h1><p class="muted">Uji satu gambar + gerakan kamera + voice-over menjadi MP4. Proses berjalan di browser; tidak mengirim file ke server.</p></header>
+<section class="card">
+<label for="image">1. Pilih gambar</label><input id="image" type="file" accept="image/*">
+<label for="audio">2. Pilih voice-over (opsional)</label><input id="audio" type="file" accept="audio/*">
+<label for="seconds">3. Durasi uji (detik, jika tanpa audio)</label><input id="seconds" type="number" min="3" max="30" value="8">
+<canvas id="preview" width="1280" height="720"></canvas>
+<button id="render">Buat video MP4</button><div id="status">Pilih gambar untuk memulai. Uji awal dibatasi 30 detik agar lebih ringan di HP.</div>
+<div id="result"></div>
+</section>
+<p class="muted">Catatan: prototipe ini menguji kemampuan browser/perangkat. Keberhasilan MP4 bergantung pada dukungan Chrome Android, memori HP, dan codec. Jika gagal, status akan menampilkan tahap yang gagal.</p>
+<script type="module">
+import { FFmpeg } from 'https://esm.sh/@ffmpeg/ffmpeg@0.12.10';
+import { toBlobURL } from 'https://esm.sh/@ffmpeg/util@0.12.1';
+const $=id=>document.getElementById(id),canvas=$('preview'),ctx=canvas.getContext('2d');
+let picture=null,ffmpeg=null,objectUrl=null;
+function say(s){$('status').textContent=s}
+$('image').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{picture=im;draw(0,1);URL.revokeObjectURL(u);say('Gambar siap. Pilih voice-over bila ada, lalu tekan Buat video MP4.')};im.onerror=()=>say('Gagal membaca gambar.');im.src=u});
+function draw(t,duration){ctx.fillStyle='#080d19';ctx.fillRect(0,0,1280,720);if(!picture)return;const scale=Math.max(1280/picture.width,720/picture.height),baseW=picture.width*scale,baseH=picture.height*scale,p=Math.min(1,t/Math.max(1,duration)),zoom=1+0.13*p,w=baseW*zoom,h=baseH*zoom,drift=(p-.5)*38;ctx.save();ctx.translate(640+drift,360);ctx.drawImage(picture,-w/2,-h/2,w,h);ctx.restore()}
+async function getFFmpeg(){if(ffmpeg)return ffmpeg;ffmpeg=new FFmpeg();ffmpeg.on('log',({message})=>{if(message) say('Menyiapkan MP4…\n'+message.slice(-220))});const base='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';await ffmpeg.load({coreURL:await toBlobURL(base+'/ffmpeg-core.js','text/javascript'),wasmURL:await toBlobURL(base+'/ffmpeg-core.wasm','application/wasm')});return ffmpeg}
+$('render').addEventListener('click',async()=>{const file=$('image').files?.[0],audioFile=$('audio').files?.[0],btn=$('render');if(!file||!picture){say('Pilih gambar terlebih dahulu.');return}btn.disabled=true;$('result').innerHTML='';try{
+ const audio=$('audio');let duration=Math.max(3,Math.min(30,Number($('seconds').value)||8));let audioUrl=null,audioEl=null;
+ if(audioFile){audioUrl=URL.createObjectURL(audioFile);audioEl=new Audio(audioUrl);audioEl.preload='auto';await new Promise((resolve,reject)=>{audioEl.onloadedmetadata=resolve;audioEl.onerror=()=>reject(Error('File audio tidak dapat dibaca'))});duration=Math.min(30,audioEl.duration);if(!Number.isFinite(duration)||duration<1)throw Error('Durasi audio tidak valid.')}
+ say('Membuat animasi gambar…');const fps=24,stream=canvas.captureStream(fps),tracks=[...stream.getVideoTracks()];
+ if(audioEl){const audioStream=audioEl.captureStream?audioEl.captureStream():audioEl.mozCaptureStream?.();if(!audioStream)throw Error('Chrome tidak menyediakan audio capture pada perangkat ini.');tracks.push(...audioStream.getAudioTracks())}
+ const combined=new MediaStream(tracks);const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));if(!mime)throw Error('MediaRecorder WebM tidak didukung browser ini.');
+ const recorder=new MediaRecorder(combined,{mimeType:mime,videoBitsPerSecond:3500000});const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=()=>reject(Error('Perekaman animasi gagal'))});
+ recorder.start(500);const start=performance.now();if(audioEl){audioEl.currentTime=0;await audioEl.play()}
+ await new Promise(resolve=>{function frame(now){const elapsed=(now-start)/1000;draw(elapsed,duration);if(elapsed<duration)requestAnimationFrame(frame);else resolve()}requestAnimationFrame(frame)});
+ recorder.stop();await stopped;stream.getTracks().forEach(t=>t.stop());if(audioEl){audioEl.pause();audioEl.src='';URL.revokeObjectURL(audioUrl)}
+ say('Animasi selesai. Mengubah WebM menjadi MP4…');const webm=new Blob(chunks,{type:mime});if(!webm.size)throw Error('Rekaman kosong.');
+ const ff=await getFFmpeg();await ff.writeFile('input.webm',new Uint8Array(await webm.arrayBuffer()));
+ const args=['-i','input.webm','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p','-movflags','+faststart'];if(audioFile)args.push('-c:a','aac','-b:a','128k');else args.push('-an');args.push('output.mp4');
+ await ff.exec(args);const data=await ff.readFile('output.mp4');if(!data.length)throw Error('FFmpeg tidak menghasilkan file.');const mp4=new Blob([data],{type:'video/mp4'});if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(mp4);const link=document.createElement('a');link.className='download';link.href=objectUrl;link.download='samoedra-test.mp4';link.textContent='Unduh MP4 · '+(mp4.size/1024/1024).toFixed(1)+' MB';$('result').append(link);say('BERHASIL: MP4 dibuat di browser HP. Putar file hasil unduhan untuk memeriksa gambar, gerakan, dan suara.');await ff.deleteFile('input.webm');await ff.deleteFile('output.mp4');
+ }catch(err){say('BELUM BERHASIL: '+(err?.message||String(err))+'\nCoba gambar lebih kecil dan audio maksimal 30 detik.');}finally{btn.disabled=false}});
+draw(0,1);
+</script></body></html>
