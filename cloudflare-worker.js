@@ -18,21 +18,23 @@ if(action==="generate-javanese-voice"){
  const text=String(input.text||"").trim();
  if(!text)return json({error:"Naskah voice-over kosong."},400);
  if(text.length>12000)return json({error:"Naskah maksimal 12.000 karakter per proses."},400);
- if(!env.JAVANESE_TTS_URL)return json({error:"Mesin TTS Jawa belum terpasang. Worker memerlukan secret JAVANESE_TTS_URL yang menunjuk ke server model TTS milikmu. Tidak ada layanan berbayar yang dipanggil."},503);
+ if(!env.JAVANESE_TTS_URL)return json({error:"Mesin TTS belum dipasang. Atur JAVANESE_TTS_URL ke endpoint Laras /tts atau server TTS kompatibel."},503);
  let endpoint;try{endpoint=new URL(env.JAVANESE_TTS_URL)}catch{return json({error:"JAVANESE_TTS_URL bukan URL yang valid."},503)}
  if(endpoint.protocol!=="https:"&&endpoint.hostname!=="localhost")return json({error:"Endpoint TTS harus menggunakan HTTPS."},503);
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),120000);
  try{
   const headers={"Content-Type":"application/json","Accept":"audio/wav,audio/mpeg,application/octet-stream"};
   if(env.JAVANESE_TTS_TOKEN)headers["Authorization"]="Bearer "+env.JAVANESE_TTS_TOKEN;
-  const upstream=await fetch(endpoint.toString(),{method:"POST",headers,signal:controller.signal,body:JSON.stringify({text,language:"jv",dialect:"klaten",speaker:input.speaker==="female"?"female":"male",speed:Math.max(.7,Math.min(1.3,Number(input.speed)||1)),format:"wav"})});
-  if(!upstream.ok){const detail=(await upstream.text()).slice(0,500);return json({error:"Server TTS Jawa gagal (HTTP "+upstream.status+"). "+detail},502)}
+  const voice=input.speaker==="female"?(env.JAVANESE_TTS_VOICE_FEMALE||env.JAVANESE_TTS_VOICE):(env.JAVANESE_TTS_VOICE_MALE||env.JAVANESE_TTS_VOICE);
+  const payload={text,takes:1};if(voice)payload.voice=voice;
+  const upstream=await fetch(endpoint.toString(),{method:"POST",headers,signal:controller.signal,body:JSON.stringify(payload)});
+  if(!upstream.ok){const detail=(await upstream.text()).slice(0,500);return json({error:"Server TTS gagal (HTTP "+upstream.status+"). "+detail},502)}
   const type=String(upstream.headers.get("content-type")||"audio/wav");
   if(!type.startsWith("audio/")&&!type.includes("octet-stream"))return json({error:"Server TTS tidak mengembalikan audio. Content-Type: "+type},502);
   const bytes=new Uint8Array(await upstream.arrayBuffer());
   if(!bytes.length||bytes.length>25*1024*1024)return json({error:"Ukuran audio kosong atau melebihi batas 25 MB."},502);
   let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
-  return json({audio_base64:btoa(binary),mime_type:type.includes("mpeg")?"audio/mpeg":"audio/wav",provider:"Self-hosted open-source Javanese TTS",dialect:"Klaten (target; model harus mendukung)",bytes:bytes.length});
+  return json({audio_base64:btoa(binary),mime_type:type.includes("mpeg")?"audio/mpeg":"audio/wav",provider:"Laras Indonesian TTS (self-hosted)",dialect:"Bahasa Indonesia; aksen Klaten mengikuti sampel suara jika sesuai"});
  }finally{clearTimeout(timeout)}
 }
 if(action==="generate-voice"){
