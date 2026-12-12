@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102d4b"><meta name="description" content="SAMOEDRA Voice Studio — text to voice untuk narasi dan voice-over.">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css">
+<title>SAMOEDRA — Voice Studio</title>
+<style>
+:root{--navy:#102d4b;--blue:#2498e8;--soft:#eaf4fc;--ink:#172b40;--muted:#66788b;--line:#dce6ef;--paper:#fff}
+body{background:#f3f7fb;color:var(--ink);font-family:Inter,system-ui,-apple-system,sans-serif}
+.topbar{background:#102d4b;border:0;color:white;padding:0 max(16px,calc((100vw - 900px)/2))}
+.brand small{color:#b8d3e9}.top-note{color:#9ed5ff}
+.shell{max-width:900px;padding:24px 16px 48px}
+.hero{background:linear-gradient(120deg,#102d4b,#164b72);color:white;border-radius:22px;padding:26px;margin:8px 0 18px;box-shadow:0 14px 35px #163d5a22}
+.hero .eyebrow{color:#9ed5ff}.hero h1{font-size:clamp(32px,7vw,48px);letter-spacing:-1.5px;margin:8px 0}.hero h1 em{color:#8bd0ff}.hero>p{color:#d3e5f4;max-width:580px}
+.panel{background:white;border:1px solid var(--line);box-shadow:0 8px 25px #173b5910;border-radius:18px;padding:20px;margin:14px 0}
+.panel h2{color:var(--ink)}.panel-head p{color:var(--muted)}
+.number{border-color:#c6e2f7;color:#1684d0;background:#f1f8fe}
+label{color:#43576b}input,textarea,select{background:#fbfdff;color:#172b40;border-color:#d6e2ec}
+textarea{min-height:170px}.btn{border-radius:12px}.btn.primary{background:linear-gradient(100deg,#178fe0,#48b5ef);color:white}
+.btn.secondary{background:#edf5fb;color:#17527b;border:1px solid #d3e7f6}.btn.outline{color:#17527b;border-color:#a8cde8}
+.status{background:#f1f6fa;color:#5d7184}.status[data-type=success]{background:#e9f8f0;color:#17683d}.status[data-type=error]{background:#fff0f0;color:#a52b37}.status[data-type=loading]{background:#eaf4ff;color:#1c5e9a}
+.voice-card{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid var(--line);border-radius:15px;background:#f8fbfe}
+.voice-icon{width:54px;height:54px;display:grid;place-items:center;background:#e2f2ff;border-radius:16px;color:#167fca;font-size:25px;flex:none}
+.voice-meta{flex:1;min-width:0}.voice-meta b{display:block}.voice-meta small{color:var(--muted)}
+.range-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}.range-row input{padding:0;accent-color:#168fe0}.value-pill{background:#edf6fd;color:#17699f;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:750;min-width:52px;text-align:center}
+.player{background:#f4f9fd;border:1px solid #dcebf6;border-radius:15px;padding:16px;margin-top:14px}
+.player-actions{display:flex;gap:9px;flex-wrap:wrap}.player-actions button{flex:1;min-width:90px}
+.notice{font-size:12px;color:#63788b;background:#f5f8fb;border-left:3px solid #70b9e9;padding:12px;border-radius:8px;line-height:1.6}
+footer{color:#7c8da0}
+@media(max-width:560px){.shell{padding:14px 12px 36px}.hero{padding:21px 18px;border-radius:17px}.panel{padding:16px}.form-grid{grid-template-columns:1fr}.voice-card{align-items:flex-start}.player-actions{display:grid;grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="./"><img src="icon.svg" alt=""><span><b>SAMOEDRA</b><small>VOICE STUDIO</small></span></a><a href="./" style="color:#cce7fa;text-decoration:none;font-size:12px">← Studio utama</a></header>
+<main class="shell">
+<section class="hero"><div class="eyebrow">TEXT TO VOICE · CREATOR WORKSPACE</div><h1>Suara dari <em>tulisanmu.</em></h1><p>Ruang kerja voice-over untuk menyiapkan dan mendengarkan narasi. Dirancang untuk layar HP, dengan kontrol suara yang sederhana.</p></section>
+<section class="panel">
+<div class="panel-head"><span class="number">01</span><div><h2>Tulis naskah</h2><p>Tempel naskah narasi yang ingin dibacakan.</p></div></div>
+<label for="scriptText">Teks voice-over</label><textarea id="scriptText" maxlength="20000" placeholder="Tulisen naskahmu ing kene…&#10;&#10;Contoh: Sugeng enjing, piye kabarmu dina iki? Muga-muga kabeh tansah pinaringan sehat."></textarea>
+<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:7px"><small id="charCount" style="color:#718397">0 karakter</small><button id="clearBtn" class="btn secondary" style="margin:0;min-height:34px;padding:6px 11px">Hapus teks</button></div>
+</section>
+<section class="panel">
+<div class="panel-head"><span class="number">02</span><div><h2>Bahasa & karakter suara</h2><p>Pilih bahasa dan suara yang tersedia di perangkat/browser.</p></div></div>
+<div class="form-grid">
+<label for="language">Bahasa / dialek<select id="language"><option value="jv">Jawa Klaten · uji dukungan perangkat</option><option value="id">Bahasa Indonesia</option><option value="en">English</option></select></label>
+<label for="voiceSelect">Suara perangkat<select id="voiceSelect"><option value="">Memuat suara…</option></select></label>
+</div>
+<div class="voice-card"><div class="voice-icon">♫</div><div class="voice-meta"><b id="voiceName">Suara perangkat</b><small id="voiceDesc">Suara berasal dari mesin TTS Android / browser, bukan model suara Klaten khusus.</small></div></div>
+<div class="form-grid">
+<div><label for="rate">Kecepatan bicara</label><div class="range-row"><input id="rate" type="range" min=".65" max="1.35" step=".05" value="1"><span class="value-pill" id="rateVal">1.00×</span></div></div>
+<div><label for="pitch">Tinggi-rendah suara</label><div class="range-row"><input id="pitch" type="range" min=".75" max="1.3" step=".05" value="1"><span class="value-pill" id="pitchVal">1.00</span></div></div>
+</div>
+<p class="notice" id="supportNote">Penting: browser Android biasanya menyediakan suara Indonesia, tetapi belum tentu menyediakan bahasa Jawa. Jika tidak ada suara Jawa, pemutaran memakai suara Indonesia sebagai uji sementara. Itu bukan logat Klaten asli.</p>
+</section>
+<section class="panel">
+<div class="panel-head"><span class="number">03</span><div><h2>Pratinjau voice-over</h2><p>Dengarkan hasil bacaan dan atur tempo sampai nyaman.</p></div></div>
+<div class="player">
+<div class="player-actions"><button class="btn primary" id="playBtn">▶ Putar suara</button><button class="btn secondary" id="pauseBtn">Ⅱ Jeda</button><button class="btn outline" id="stopBtn">■ Berhenti</button></div>
+<p class="status" id="voiceStatus" aria-live="polite">Siap. Masukkan teks lalu tekan Putar suara.</p>
+</div>
+<p class="notice">Mode saat ini menggunakan Speech Synthesis bawaan perangkat. Pemutaran gratis, tetapi kualitas dan pilihan suara mengikuti Android/browser. Ekspor MP3/WAV belum diaktifkan karena mesin browser ini tidak menyediakan file audio hasil secara langsung. Integrasi model open-source Jawa khusus diperlukan untuk menghasilkan file unduhan dan logat Klaten yang konsisten.</p>
+</section>
+<section class="panel">
+<div class="panel-head"><span class="number">04</span><div><h2>Simpan naskah</h2><p>Naskah disimpan lokal di perangkat ini, bukan dikirim ke server.</p></div></div>
+<button class="btn secondary" id="saveBtn">Simpan naskah di perangkat</button><button class="btn outline" id="restoreBtn">Muat naskah tersimpan</button><p class="status" id="saveStatus">Penyimpanan lokal hanya menyimpan teks dan pengaturan dasar.</p>
+</section>
+<footer>SAMOEDRA · VOICE STUDIO</footer>
+</main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);let voices=[];
+const status=(msg,type='info')=>{const el=$('voiceStatus');el.textContent=msg;el.dataset.type=type};
+function langCode(v){return String(v.lang||'').toLowerCase()}
+function refreshVoices(){
+ if(!('speechSynthesis'in window)){ $('voiceSelect').innerHTML='<option value="">Tidak didukung browser ini</option>';status('Browser ini tidak mendukung Text-to-Speech. Coba Chrome Android terbaru.','error');return}
+ voices=speechSynthesis.getVoices()||[];const lang=$('language').value;
+ const filtered=voices.map((v,i)=>({v,i})).filter(x=>lang==='jv'?/^jv([-_]|$)/i.test(langCode(x.v)):lang==='id'?/^id([-_]|$)/i.test(langCode(x.v)):/^en([-_]|$)/i.test(langCode(x.v)));
+ const candidates=filtered.length?filtered:voices.map((v,i)=>({v,i}));
+ $('voiceSelect').innerHTML=candidates.length?candidates.map(x=>'<option value="'+x.i+'">'+x.v.name+' · '+x.v.lang+(x.v.default?' · default':'')+'</option>').join(''):'<option value="">Suara perangkat tidak ditemukan</option>';
+ const exact=filtered.length>0;$('voiceDesc').textContent=exact?'Suara cocok dengan bahasa yang dipilih.':'Tidak ada suara untuk bahasa terpilih; suara perangkat lain ditampilkan sebagai fallback.';
+ $('supportNote').textContent=lang==='jv'?(exact?'Perangkat menyediakan suara berlabel bahasa Jawa. Ini tetap belum menjamin dialek Klaten.':'Perangkat ini tidak melaporkan suara bahasa Jawa. Jika diputar, fallback memakai suara perangkat lain dan tidak menghasilkan logat Klaten asli.'):'Suara yang tersedia mengikuti daftar TTS Android/browser. Aksen dan pelafalan dapat berbeda antarperangkat.';
+ updateVoiceName();
+}
+function updateVoiceName(){const v=voices[Number($('voiceSelect').value)];$('voiceName').textContent=v?v.name+' · '+v.lang:'Suara perangkat belum tersedia'}
+$('voiceSelect').addEventListener('change',updateVoiceName);$('language').addEventListener('change',refreshVoices);
+if('speechSynthesis'in window){refreshVoices();speechSynthesis.onvoiceschanged=refreshVoices}
+$('scriptText').addEventListener('input',()=>{$('charCount').textContent=$('scriptText').value.length.toLocaleString('id-ID')+' karakter'});
+$('rate').addEventListener('input',()=> $('rateVal').textContent=Number($('rate').value).toFixed(2)+'×');
+$('pitch').addEventListener('input',()=> $('pitchVal').textContent=Number($('pitch').value).toFixed(2));
+$('playBtn').addEventListener('click',()=>{const text=$('scriptText').value.trim();if(!text){status('Tulis naskah terlebih dahulu.','error');return}if(!('speechSynthesis'in window)){status('Text-to-Speech tidak didukung browser ini.','error');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);const selected=voices[Number($('voiceSelect').value)];if(selected)u.voice=selected;const language=$('language').value;u.lang=language==='jv'?'jv-ID':language==='en'?'en-US':'id-ID';u.rate=Number($('rate').value);u.pitch=Number($('pitch').value);u.onstart=()=>status('Sedang membacakan naskah…','loading');u.onend=()=>status('Pratinjau selesai. Ubah suara atau tempo untuk mencoba lagi.','success');u.onerror=e=>status('Pemutaran gagal: '+(e.error||'TTS error')+'. Periksa suara TTS di pengaturan Android.','error');speechSynthesis.speak(u)});
+$('pauseBtn').addEventListener('click',()=>{if('speechSynthesis'in window&&speechSynthesis.speaking){speechSynthesis.pause();status('Pemutaran dijeda.','info')}});
+$('stopBtn').addEventListener('click',()=>{if('speechSynthesis'in window)speechSynthesis.cancel();status('Pemutaran dihentikan.','info')});
+$('clearBtn').addEventListener('click',()=>{$('scriptText').value='';$('charCount').textContent='0 karakter';if('speechSynthesis'in window)speechSynthesis.cancel();status('Teks dibersihkan.','info')});
+$('saveBtn').addEventListener('click',()=>{try{localStorage.setItem('samoedra-voice-draft',JSON.stringify({text:$('scriptText').value,language:$('language').value,rate:$('rate').value,pitch:$('pitch').value}));$('saveStatus').textContent='Naskah tersimpan di perangkat ini.'}catch(e){$('saveStatus').textContent='Penyimpanan lokal tidak tersedia di browser ini.'}});
+$('restoreBtn').addEventListener('click',()=>{try{const d=JSON.parse(localStorage.getItem('samoedra-voice-draft')||'null');if(!d){$('saveStatus').textContent='Belum ada naskah tersimpan.';return}$('scriptText').value=d.text||'';$('language').value=d.language||'jv';$('rate').value=d.rate||1;$('pitch').value=d.pitch||1;$('charCount').textContent=$('scriptText').value.length.toLocaleString('id-ID')+' karakter';$('rateVal').textContent=Number($('rate').value).toFixed(2)+'×';$('pitchVal').textContent=Number($('pitch').value).toFixed(2);refreshVoices();$('saveStatus').textContent='Naskah berhasil dimuat.'}catch(e){$('saveStatus').textContent='Gagal membaca naskah tersimpan.'}});
+})();
+</script>
+</body></html>
