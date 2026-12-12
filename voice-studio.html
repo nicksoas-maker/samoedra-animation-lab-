@@ -61,6 +61,7 @@ footer{color:#7c8da0}
 <div><label for="jvSpeed">Kecepatan TTS Jawa</label><div class="range-row"><input id="jvSpeed" type="range" min=".75" max="1.2" step=".05" value="1"><span class="value-pill" id="jvSpeedVal">1.00×</span></div></div>
 </div>
 <button class="btn primary" id="generateJvBtn">✨ Generate Audio Jawa (WAV)</button>
+<p class="notice" id="engineStatus" role="status" aria-live="polite">Memeriksa ketersediaan mesin suara…</p>
 <audio id="generatedAudio" controls class="hidden" style="width:100%;margin-top:12px"></audio>
 <a id="downloadAudio" class="btn secondary hidden" style="display:block;text-align:center;text-decoration:none" download="samoedra-voice-jawa.wav">⬇ Unduh audio WAV</a>
 <div class="player-actions"><button class="btn secondary" id="playBtn">▶ Pratinjau perangkat</button><button class="btn secondary" id="pauseBtn">Ⅱ Jeda</button><button class="btn outline" id="stopBtn">■ Berhenti</button></div>
@@ -80,9 +81,19 @@ const $=id=>document.getElementById(id);let voices=[];
 const status=(msg,type='info')=>{const el=$('voiceStatus');el.textContent=msg;el.dataset.type=type};
 const WORKER_URL="https://samoedra-animation-lab.nicksoas.workers.dev";
 let generatedUrl=null;
+async function checkEngine(){
+ const el=$('engineStatus'),btn=$('generateJvBtn');
+ try{
+  const r=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'health-check'})});
+  const d=await r.json();const ready=Boolean(d.services?.javanese_tts?.configured);
+  if(ready){el.textContent='✓ Mesin TTS terhubung. Ketersediaan aksen Klaten tetap bergantung pada model suara yang dipasang.';el.dataset.type='success';btn.disabled=false;btn.textContent='✨ Generate Audio (WAV/MP3)'}
+  else{el.textContent='Mesin suara Jawa belum dipasang di server. Pratinjau perangkat tetap bisa digunakan gratis; pembuatan file audio akan aktif setelah endpoint TTS dikonfigurasi.';el.dataset.type='error';btn.disabled=true;btn.textContent='Mesin TTS belum dikonfigurasi'}
+ }catch(e){el.textContent='Status server belum dapat diperiksa. Coba lagi nanti; pratinjau perangkat tetap tersedia.';el.dataset.type='error'}
+}
 $('jvSpeed').addEventListener('input',()=> $('jvSpeedVal').textContent=Number($('jvSpeed').value).toFixed(2)+'×');
 $('generateJvBtn').addEventListener('click',async()=>{
  const text=$('scriptText').value.trim();if(!text){status('Tulis naskah terlebih dahulu.','error');return}
+ if(text.length>12000){status('Maksimal 12.000 karakter per proses.','error');return}
  const btn=$('generateJvBtn');btn.disabled=true;btn.textContent='Sedang menghubungi mesin TTS…';status('Mengirim naskah ke server TTS Jawa.','loading');
  try{
   const response=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'generate-javanese-voice',text,speaker:$('jvSpeaker').value,speed:Number($('jvSpeed').value)})});
@@ -94,7 +105,7 @@ $('generateJvBtn').addEventListener('click',async()=>{
   const link=$('downloadAudio');link.href=generatedUrl;link.download='samoedra-jawa-klaten.'+(data.mime_type==='audio/mpeg'?'mp3':'wav');link.classList.remove('hidden');
   status('Audio berhasil dibuat oleh '+(data.provider||'server TTS')+'. Silakan dengarkan atau unduh.','success');
  }catch(e){status(e.message,'error')}
- finally{btn.disabled=false;btn.textContent='✨ Generate Audio Jawa (WAV)'}
+ finally{btn.disabled=false;btn.textContent='✨ Generate Audio (WAV/MP3)'}
 });
 function langCode(v){return String(v.lang||'').toLowerCase()}
 function refreshVoices(){
@@ -119,6 +130,7 @@ $('stopBtn').addEventListener('click',()=>{if('speechSynthesis'in window)speechS
 $('clearBtn').addEventListener('click',()=>{$('scriptText').value='';$('charCount').textContent='0 karakter';if('speechSynthesis'in window)speechSynthesis.cancel();status('Teks dibersihkan.','info')});
 $('saveBtn').addEventListener('click',()=>{try{localStorage.setItem('samoedra-voice-draft',JSON.stringify({text:$('scriptText').value,language:$('language').value,rate:$('rate').value,pitch:$('pitch').value}));$('saveStatus').textContent='Naskah tersimpan di perangkat ini.'}catch(e){$('saveStatus').textContent='Penyimpanan lokal tidak tersedia di browser ini.'}});
 $('restoreBtn').addEventListener('click',()=>{try{const d=JSON.parse(localStorage.getItem('samoedra-voice-draft')||'null');if(!d){$('saveStatus').textContent='Belum ada naskah tersimpan.';return}$('scriptText').value=d.text||'';$('language').value=d.language||'jv';$('rate').value=d.rate||1;$('pitch').value=d.pitch||1;$('charCount').textContent=$('scriptText').value.length.toLocaleString('id-ID')+' karakter';$('rateVal').textContent=Number($('rate').value).toFixed(2)+'×';$('pitchVal').textContent=Number($('pitch').value).toFixed(2);refreshVoices();$('saveStatus').textContent='Naskah berhasil dimuat.'}catch(e){$('saveStatus').textContent='Gagal membaca naskah tersimpan.'}});
+checkEngine();
 })();
 </script>
 </body></html>
