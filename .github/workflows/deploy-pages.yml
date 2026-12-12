@@ -24,7 +24,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Validate application JavaScript
-        run: node --check studio.js && node --check cloudflare-worker.js
+        run: node --check studio.js && node --check cloudflare-worker.js && node --check wan-studio.js && python -m py_compile wan-server/app.py
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload site
