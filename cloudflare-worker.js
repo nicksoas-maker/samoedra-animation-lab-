@@ -58,10 +58,11 @@ if(action==="generate-elevenlabs-voice"){
  const mysterious=/mysterious|suspenseful|restrained/.test(style);
  const curious=/curious|intrigued/.test(style);
  const warm=/warm|friendly|reassuring/.test(style);
- const stability=dramatic?0.28:mysterious?0.58:curious?0.36:warm?0.48:0.42;
- const voiceStyle=dramatic?0.62:mysterious?0.22:curious?0.48:warm?0.38:0.35;
+ const stability=dramatic?0.28:mysterious?0.50:curious?0.30:warm?0.42:0.36;
+ const voiceStyle=dramatic?0.62:mysterious?0.30:curious?0.52:warm?0.40:0.48;
+ const speed=Math.max(0.7,Math.min(1.2,Number(input.speed)||0.95));
  const modelId=["eleven_multilingual_v2","eleven_turbo_v2_5"].includes(input.model_id)?input.model_id:"eleven_multilingual_v2";
- const r=await fetch("https://api.elevenlabs.io/v1/text-to-speech/"+encodeURIComponent(voiceId),{method:"POST",headers:{"xi-api-key":env.ELEVENLABS_API_KEY,"Content-Type":"application/json","Accept":"audio/mpeg"},signal:AbortSignal.timeout(90000),body:JSON.stringify({text,model_id:modelId,voice_settings:{stability,similarity_boost:0.78,style:voiceStyle,use_speaker_boost:true},language_code:input.language==="English"?"en":"id"})});
+ const r=await fetch("https://api.elevenlabs.io/v1/text-to-speech/"+encodeURIComponent(voiceId),{method:"POST",headers:{"xi-api-key":env.ELEVENLABS_API_KEY,"Content-Type":"application/json","Accept":"audio/mpeg"},signal:AbortSignal.timeout(90000),body:JSON.stringify({text,model_id:modelId,voice_settings:{stability,similarity_boost:0.80,style:voiceStyle,speed,use_speaker_boost:true},apply_text_normalization:"on",language_code:input.language==="English"?"en":"id"})});
  if(!r.ok){let detail="";try{const e=await r.json();detail=e.detail?.message||e.detail?.status||e.message||""}catch{}return json({error:detail||"ElevenLabs gagal membuat audio (HTTP "+r.status+"). Periksa Voice ID, API key, dan kuota akun."},502)}
  const bytes=new Uint8Array(await r.arrayBuffer());let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
  return json({audio_base64:btoa(binary),mime_type:"audio/mpeg",voice_id:voiceId,model:modelId,provider:"ElevenLabs",delivery_style:style});
