@@ -1,49 +1,67 @@
-# SAMOEDRA Voice Studio — koneksi mesin TTS Jawa
+# SAMOEDRA Voice Studio — mesin suara Indonesia dengan referensi aksen Klaten
 
-Voice Studio memakai dua jalur:
+Voice Studio memiliki dua cara pemutaran:
 
-1. **Pratinjau perangkat**: SpeechSynthesis Android/browser. Gratis, tetapi pilihan suara mengikuti perangkat dan bukan jaminan logat Klaten.
-2. **Generate Audio Jawa**: proxy Cloudflare Worker ke mesin TTS yang di-host sendiri. Endpoint ini mengembalikan audio WAV/MP3 yang dapat diputar dan diunduh.
+1. **Pratinjau perangkat**: memakai SpeechSynthesis Android/browser. Gratis dan langsung berjalan jika perangkat memiliki suara yang cocok.
+2. **Generate Audio WAV**: memakai proxy Cloudflare Worker menuju server **Laras TTS** yang di-host sendiri. Laras menghasilkan Bahasa Indonesia dan mendukung voice reference (kloning suara dari sampel yang diizinkan).
 
-## Status penting
+## Batas yang harus dipahami
 
-Halaman dan jalur proxy sudah ditambahkan ke repositori. Mesin model TTS Jawa belum dipasang/di-host, sehingga tombol Generate Audio Jawa akan memberi pesan konfigurasi sampai `JAVANESE_TTS_URL` diisi. Tidak ada API TTS berbayar yang otomatis digunakan.
+- Laras adalah engine Bahasa Indonesia, **bukan model dialek Klaten**.
+- Agar hasil punya nuansa Klaten, siapkan rekaman referensi suara Bahasa Indonesia yang memang dibawakan dengan logat Klaten. Hasil tetap harus diuji dengar; tidak dijamin identik.
+- Gunakan rekaman suara sendiri atau suara yang pemiliknya memberi izin.
+- Kode Laras berlisensi MIT/Apache-2.0. Bobot Pocket TTS Indonesian yang dirujuk proyek Laras berlisensi CC-BY-4.0; ikuti kewajiban atribusi dan lisensi pada repositori Laras/NOTICE.
+- Server TTS membutuhkan CPU/RAM dan harus tetap aktif. Cloudflare Worker hanya menjadi proxy, bukan tempat menjalankan model berat. Hosting gratis yang selalu aktif tidak dijamin tersedia.
 
-## Kontrak endpoint mesin TTS
+Proyek Laras: https://github.com/Urdemonlord/laras-tts
 
-Worker mengirim POST JSON ke `JAVANESE_TTS_URL`:
+## Menyiapkan server Laras
 
-```json
-{
-  "text": "Sugeng enjing, piye kabarmu?",
-  "language": "jv",
-  "dialect": "klaten",
-  "speaker": "male",
-  "speed": 1.0,
-  "format": "wav"
-}
+Ikuti instruksi resmi Laras untuk mengunduh model dan menjalankan Docker. Contoh ringkas dari README Laras:
+
+```bash
+git clone https://github.com/Urdemonlord/laras-tts
+cd laras-tts
+scripts/unduh-model.sh
+docker compose up -d
 ```
 
-Endpoint harus membalas bytes audio secara langsung dengan header `Content-Type: audio/wav` atau `audio/mpeg`. Respons JSON/base64 tidak diterima oleh proxy ini. Jika endpoint memerlukan autentikasi, pasang secret `JAVANESE_TTS_TOKEN`; Worker akan mengirim `Authorization: Bearer <token>`.
+Uji server di mesin yang sama:
 
-## Cloudflare Worker secrets
+```bash
+curl -X POST http://localhost:8080/tts \
+  -H 'content-type: application/json' \
+  -d '{"text":"Sugeng enjing, piye kabarmu dina iki?"}' \
+  -o hasil.wav -D -
+```
 
-Tambahkan melalui Cloudflare Dashboard → Workers & Pages → worker `samoedra-animation-lab` → Settings → Variables and Secrets:
+Pastikan server merespons audio WAV. Untuk akses dari Cloudflare Worker, sediakan URL HTTPS publik yang aman menuju endpoint `/tts` (misalnya melalui reverse proxy/TLS). Jangan membuka server tanpa pembatasan akses.
 
-- `JAVANESE_TTS_URL` — URL HTTPS endpoint TTS yang kompatibel.
-- `JAVANESE_TTS_TOKEN` — opsional, token endpoint TTS.
+## Referensi suara laki-laki/perempuan
 
-Setelah mengubah `cloudflare-worker.js`, deploy ulang Worker. Mengubah GitHub saja tidak otomatis mengubah Worker kecuali pipeline deploy memang disiapkan.
+Rekam sampel 10–15 detik per suara, tanpa musik latar dan dengan artikulasi jelas. Simpan di server Laras, lalu atur jalur berkas referensi pada variabel Worker berikut:
 
-## Lisensi dan pemilihan model
+- `JAVANESE_TTS_VOICE_MALE` — path berkas referensi suara laki-laki di server Laras.
+- `JAVANESE_TTS_VOICE_FEMALE` — path berkas referensi suara perempuan di server Laras.
+- `JAVANESE_TTS_VOICE` — fallback jika hanya ada satu referensi suara.
 
-Jangan menganggap semua repositori yang menyebut “open source” mengizinkan penggunaan komersial. Beberapa checkpoint Jawa yang ditemukan memiliki batasan non-komersial. Contohnya model MMS Javanese berlisensi CC-BY-NC-4.0; repositori TTS-Indonesia-Gratis juga menulis “DO NOT USE FOR COMMERCIAL PURPOSES”. Jangan memasang bobot tersebut untuk konten monetisasi/produk komersial tanpa izin yang sesuai.
+Jalur tersebut adalah path lokal di mesin Laras, bukan URL audio. Jika tidak diatur, Laras menggunakan suara default yang dikonfigurasi di server.
 
-Model Jawa umum juga belum tentu punya aksen Klaten. Untuk klaim “logat Klaten”, perlu uji dengar penutur Klaten dan/atau data pelatihan yang memang mewakili dialek itu.
+## Cloudflare Worker
 
-## Batas keamanan
+Di Cloudflare Dashboard → Workers & Pages → worker `samoedra-animation-lab` → Settings → Variables and Secrets, atur:
 
-- Worker membatasi teks sampai 12.000 karakter dan audio sampai 25 MB.
-- Endpoint harus HTTPS.
-- Jangan menaruh token TTS di HTML/frontend.
-- Gunakan endpoint privat milik sendiri; jangan mengirim naskah sensitif ke layanan pihak ketiga tanpa memahami kebijakan datanya.
+- `JAVANESE_TTS_URL` — URL HTTPS lengkap, contoh `https://tts.domainmu.id/tts`.
+- `JAVANESE_TTS_TOKEN` — opsional, hanya jika reverse proxy/server TTS memang memeriksa Bearer token.
+- `JAVANESE_TTS_VOICE_MALE`, `JAVANESE_TTS_VOICE_FEMALE`, atau `JAVANESE_TTS_VOICE` — opsional, sesuai path referensi di server.
+
+Worker mengirim `POST { "text": "...", "voice": "...", "takes": 1 }` dan meneruskan hasil audio WAV/MP3 ke halaman Voice Studio. Setelah mengubah `cloudflare-worker.js`, deploy ulang Worker melalui workflow/deployment yang sudah dipakai repo.
+
+## Status implementasi
+
+- Halaman Voice Studio: tersedia.
+- Pemeriksaan status konfigurasi Worker: ditambahkan.
+- Adapter Worker untuk format API Laras `/tts`: ditambahkan pada branch kerja.
+- Server Laras, sampel suara, dan URL HTTPS publik: **belum dipasang oleh perubahan kode ini**. Generate Audio belum dapat dipakai sampai tiga hal tersebut tersedia.
+- Logat Klaten: perlu rekaman sampel dan uji dengar; belum boleh diklaim sebagai aksen Klaten yang sudah tervalidasi.
+
