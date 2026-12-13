@@ -1,43 +1,62 @@
 <!doctype html>
 <html lang="id">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10131d">
-<title>SAMOEDRA — AI Agent Studio</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020"><title>SAMOEDRA — Autonomous AI</title>
 <style>
-:root{color-scheme:dark;--bg:#0c1018;--panel:#171e2b;--line:#303b50;--text:#f1f4ff;--muted:#a8b2c8;--accent:#9fafff;--mint:#83e2ca}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#29334c 0,transparent 55%),var(--bg);color:var(--text);font:15px system-ui,sans-serif}
-header,main{max-width:850px;margin:auto}header{padding:28px 18px 14px}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--mint);font-weight:800}h1{font-size:clamp(29px,7vw,43px);line-height:1.08;margin:9px 0}header p,.muted{color:var(--muted);line-height:1.55}
-main{padding:10px 14px 48px;display:grid;gap:14px}.card{background:rgba(23,30,43,.96);border:1px solid var(--line);border-radius:18px;padding:17px}
-label{display:block;font-weight:750;font-size:12px;color:#cbd4e8;margin:0 0 8px}.field{width:100%;border:1px solid #3a465d;border-radius:11px;background:#0d1420;color:var(--text);padding:12px;font:inherit;margin-bottom:13px}textarea.field{min-height:135px;resize:vertical;line-height:1.5}button{border:0;border-radius:11px;padding:13px 16px;font:inherit;font-weight:800;cursor:pointer}button:disabled{opacity:.5;cursor:wait}.primary{width:100%;background:linear-gradient(100deg,var(--mint),var(--accent));color:#111725}.secondary{background:#2b3851;color:#eef2ff;width:100%;margin-top:9px}.danger{background:#482b35;color:#ffdce2;width:100%;margin-top:9px}.status{white-space:pre-wrap;overflow-wrap:anywhere;background:#101725;border-radius:10px;padding:12px;margin-top:12px;color:#cbd5ea;font-size:12px;line-height:1.5}.status.error{background:#38202a;color:#ffc4cd}.status.ok{background:#15352f;color:#a8f0d9}.status.busy{background:#282640;color:#d7d2ff}.small{font-size:12px;color:var(--muted);line-height:1.55}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.preview{min-height:180px;font:12px ui-monospace,monospace;white-space:pre;tab-size:2}.pill{display:inline-block;border:1px solid #40506b;border-radius:99px;padding:4px 9px;color:var(--mint);font-size:11px}
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d30;--line:#293650;--ink:#edf2ff;--muted:#9aa8c2;--mint:#79e2c5;--blue:#9aaeff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#29395a 0,transparent 52%),var(--bg);color:var(--ink);font:15px system-ui,-apple-system,sans-serif;min-height:100vh}
+header,main{width:min(760px,100%);margin:auto}header{padding:25px 17px 14px}.tag{color:var(--mint);font-size:11px;font-weight:800;letter-spacing:2px}h1{font-size:34px;margin:8px 0 5px;letter-spacing:-1px}header p{color:var(--muted);font-size:13px;line-height:1.5;margin:0}
+main{padding:10px 13px 35px}.workspace{border:1px solid var(--line);background:#111a2b;border-radius:20px;overflow:hidden;box-shadow:0 18px 55px #0005}.top{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.online{font-size:11px;color:var(--mint)}.chat{padding:15px;min-height:260px;max-height:48vh;overflow:auto;display:flex;flex-direction:column;gap:12px}.bubble{max-width:94%;padding:12px 14px;border-radius:15px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;font-size:14px}.user{align-self:flex-end;background:#2b3c61}.agent{align-self:flex-start;background:#1a2940;border:1px solid #2b3b56}.welcome{color:var(--muted);font-size:13px;line-height:1.6;padding:6px 2px}.composer{border-top:1px solid var(--line);padding:13px;background:#101827}.composer textarea{width:100%;min-height:86px;max-height:190px;resize:vertical;border:1px solid #34435f;border-radius:13px;background:#0a1220;color:var(--ink);padding:13px;font:inherit;line-height:1.5;outline:none}.composer textarea:focus,input:focus{border-color:var(--mint)}button{font:inherit;border:0;border-radius:12px;padding:12px 15px;font-weight:800;cursor:pointer}.send{width:100%;margin-top:9px;background:linear-gradient(100deg,var(--mint),var(--blue));color:#101827}.send:disabled{opacity:.5}.suggest{display:flex;gap:7px;overflow:auto;padding:0 0 12px}.suggest button{white-space:nowrap;background:#202d45;color:#dce6ff;font-size:12px;padding:8px 11px}.activity{padding:14px 15px;border-top:1px solid var(--line)}.activity h2{font-size:13px;margin:0 0 10px}.step{border-left:2px solid #52668b;padding:2px 0 9px 11px;margin-left:4px;font-size:12px;color:var(--muted);line-height:1.5}.step b{color:#dce6ff;display:block;font-size:12px}.step:last-child{padding-bottom:0}.result{padding:13px 15px;border-top:1px solid var(--line);font-size:13px;line-height:1.55;white-space:pre-wrap}.settings{margin-top:13px;border:1px solid var(--line);border-radius:15px;background:#111a2b;padding:13px}.settings summary{cursor:pointer;font-size:13px;font-weight:750}.settings label{display:block;font-size:11px;color:var(--muted);margin:12px 0 5px}.settings input{width:100%;background:#0a1220;border:1px solid #34435f;border-radius:9px;padding:11px;color:var(--ink);font:inherit}.note{color:var(--muted);font-size:11px;line-height:1.6;margin:12px 2px}.hidden{display:none}
 </style>
 </head>
 <body>
-<header><div class="eyebrow">SAMOEDRA · SELF-EXTENDING WORKSPACE</div><h1>AI Agent Studio</h1><p>Tulis fitur yang kamu inginkan. Agen membaca file proyek, menyiapkan perubahan kode, lalu menunggu persetujuanmu sebelum mengirim perubahan ke GitHub.</p><span class="pill">Repositori: nicksoas-maker/samoedra-animation-lab-</span></header>
+<header><div class="tag">SAMOEDRA · AUTONOMOUS AGENT</div><h1>Berikan tugas. Aku kerjakan.</h1><p>Bukan sekadar pembuat kode. Agen membaca proyek, menentukan langkah, mengubah file, dan melaporkan hasilnya.</p></header>
 <main>
-<section class="card">
-<label for="worker">Alamat Cloudflare Worker</label><input class="field" id="worker" value="https://samoedra-animation-lab.nicksoas.workers.dev" autocomplete="url">
-<label for="key">Kunci akses agen</label><input class="field" id="key" type="password" placeholder="Masukkan AGENT_ACCESS_KEY dari Cloudflare">
-<label for="path">File proyek yang akan dikembangkan</label><select class="field" id="path"><option value="index.html">index.html — tampilan aplikasi</option><option value="app.js">app.js — logika aplikasi</option><option value="styles.css">styles.css — desain aplikasi</option><option value="README.md">README.md — dokumentasi</option></select>
-<label for="task">Perintah untuk AI Agent</label><textarea class="field" id="task" placeholder="Contoh: Tambahkan fitur daftar proyek dengan tombol buat proyek baru dan simpan data di browser. Pertahankan desain mobile."></textarea>
-<button class="primary" id="propose">1. ANALISIS & BUAT PERUBAHAN</button>
-<div class="status" id="status">Siap menerima perintah. Agen hanya mengubah file yang dipilih.</div>
-</section>
-<section class="card">
-<label for="output">Pratinjau kode hasil AI</label><textarea class="field preview" id="output" spellcheck="false" placeholder="Kode usulan akan muncul di sini..." style="min-height:260px"></textarea>
-<div class="small" id="summary">Belum ada usulan perubahan.</div>
-<button class="secondary" id="apply" disabled>2. SETUJUI & TERAPKAN KE GITHUB</button>
-<button class="danger" id="discard" disabled>Batalkan usulan</button>
-<p class="small">Periksa kode sebelum menyetujui. Token GitHub tidak disimpan di halaman ini. Akses tulis berada di Cloudflare Worker.</p>
-</section>
-<section class="card"><b>Catatan penggunaan gratis</b><p class="small">AI memakai kuota gratis Workers AI jika akun Cloudflare masih memiliki jatah. Kuota gratis tetap memiliki batas; tidak ada layanan AI cloud yang bisa dijanjikan tanpa batas. Fitur commit membutuhkan dua Worker secrets: <b>AGENT_ACCESS_KEY</b> dan <b>GITHUB_TOKEN</b>.</p></section>
+<div class="workspace">
+ <div class="top"><strong>Ruang kerja AI</strong><span class="online" id="state">● SIAP</span></div>
+ <div class="chat" id="chat"><div class="welcome">Halo. Tulis tujuanmu seperti sedang memberi perintah kepada asisten.<br><br>Contoh: “Periksa proyek ini, rapikan tampilan utama untuk HP, perbaiki masalah yang kamu temukan, lalu simpan perubahan.”</div></div>
+ <div class="composer">
+  <div class="suggest"><button data-prompt="Periksa struktur proyek dan jelaskan apa yang perlu diperbaiki.">Periksa proyek</button><button data-prompt="Buat fitur baru yang berguna untuk aplikasi ini. Tentukan sendiri file yang perlu diubah.">Buat fitur</button><button data-prompt="Cari bug pada aplikasi, perbaiki, lalu periksa kembali hasilnya.">Cari & perbaiki bug</button></div>
+  <textarea id="task" placeholder="Ketik perintah untuk Samoedra..." rows="3"></textarea>
+  <button class="send" id="send">KIRIM PERINTAH ↗</button>
+ </div>
+ <section class="activity"><h2>Aktivitas agen</h2><div id="steps" class="welcome">Belum ada tugas dijalankan.</div></section>
+ <div class="result hidden" id="result"></div>
+</div>
+<details class="settings"><summary>Pengaturan koneksi agen</summary>
+ <label for="worker">Cloudflare Worker URL</label><input id="worker" value="https://samoedra-animation-lab.nicksoas.workers.dev">
+ <label for="key">Kunci akses agen (AGENT_ACCESS_KEY)</label><input id="key" type="password" placeholder="Masukkan kunci akses">
+ <button id="save" class="send">SIMPAN PENGATURAN</button>
+ <p class="note">Token GitHub tetap berada di Cloudflare Worker, bukan di halaman ini. Worker membutuhkan secret GITHUB_TOKEN, AGENT_ACCESS_KEY, serta binding Workers AI. Kuota AI gratis tetap memiliki batas penggunaan.</p>
+</details>
+<p class="note">Agen dapat mengubah file kode yang diizinkan dan menyimpan commit ke repositori. File rahasia, konfigurasi deployment, dan workflow dilindungi. Perubahan yang sudah di-commit dapat memicu deployment otomatis sesuai pengaturan repositori.</p>
 </main>
 <script>
-const $=id=>document.getElementById(id);let proposal=null;
-function status(message,kind=""){const el=$("status");el.textContent=message;el.className="status "+kind}
-async function callWorker(body){const base=$("worker").value.trim().replace(/\/$/,"");if(!base)throw Error("Masukkan alamat Worker.");const r=await fetch(base,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...body,key:$("key").value.trim()})});const data=await r.json().catch(()=>({error:"Respons Worker bukan JSON."}));if(!r.ok||data.error)throw Error(data.error||"Permintaan gagal ("+r.status+").");return data}
-$("propose").onclick=async()=>{const task=$("task").value.trim();if(!task)return status("Tulis dulu fitur yang ingin dibuat.","error");if(!$("key").value.trim())return status("Masukkan kunci akses agen.","error");$("propose").disabled=true;proposal=null;$("apply").disabled=true;$("discard").disabled=true;$("output").value="";status("AI sedang membaca file dan menyusun perubahan...","busy");try{const data=await callWorker({action:"agent-propose",path:$("path").value,task});proposal={path:data.path,sha:data.sha,content:data.content};$("output").value=data.content;$("summary").textContent=data.summary||"Usulan kode siap diperiksa."; $("apply").disabled=false;$("discard").disabled=false;status("Usulan berhasil dibuat. Periksa seluruh kode sebelum menerapkan.","ok")}catch(e){status(e.message,"error")}finally{$("propose").disabled=false}};
-$("apply").onclick=async()=>{if(!proposal)return; if(!confirm("Terapkan perubahan ini ke repositori GitHub?"))return;$("apply").disabled=true;status("Mengirim perubahan yang telah kamu setujui ke GitHub...","busy");try{const data=await callWorker({action:"agent-apply",path:proposal.path,sha:proposal.sha,content:$("output").value});status("Berhasil dikirim ke GitHub. Commit: "+data.commit_sha,"ok");$("summary").textContent="Perubahan tersimpan. Periksa deployment Pages setelah GitHub Actions selesai.";proposal=null;$("discard").disabled=true}catch(e){status(e.message,"error");$("apply").disabled=false}};
-$("discard").onclick=()=>{proposal=null;$("output").value="";$("summary").textContent="Usulan dibatalkan.";$("apply").disabled=true;$("discard").disabled=true;status("Usulan dibatalkan.")};
+const $=id=>document.getElementById(id);
+const chat=$("chat"),steps=$("steps");
+function bubble(text,who){const d=document.createElement("div");d.className="bubble "+who;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
+function setState(s){$("state").textContent=s}
+function load(){try{$("worker").value=localStorage.getItem("samoedra_worker")||$("worker").value;$("key").value=localStorage.getItem("samoedra_key")||""}catch{}}
+$("save").onclick=()=>{try{localStorage.setItem("samoedra_worker",$("worker").value.trim());localStorage.setItem("samoedra_key",$("key").value.trim());alert("Pengaturan tersimpan di perangkat ini.")}catch{alert("Browser tidak mengizinkan penyimpanan.")}};
+async function run(){
+ const task=$("task").value.trim();if(!task)return;
+ const worker=$("worker").value.trim().replace(/\/$/,""),key=$("key").value.trim();
+ if(!worker||!key){document.querySelector(".settings").open=true;bubble("Isi alamat Worker dan AGENT_ACCESS_KEY di Pengaturan koneksi agen terlebih dahulu.","agent");return}
+ bubble(task,"user");$("task").value="";$("send").disabled=true;$("send").textContent="AGEN SEDANG BEKERJA…";setState("● BEKERJA");steps.textContent="Menghubungkan agen ke proyek…";$("result").classList.add("hidden");
+ try{
+  const r=await fetch(worker,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"agent-run",task,key})});
+  const data=await r.json();if(!r.ok||data.error)throw Error(data.error||"Worker gagal ("+r.status+")");
+  steps.replaceChildren();
+  (data.steps||[]).forEach(s=>{const el=document.createElement("div");el.className="step";const b=document.createElement("b");b.textContent=s.step+". "+s.action;const t=document.createElement("span");t.textContent=(s.thought?s.thought+" — ":"")+s.result;el.append(b,t);steps.appendChild(el)});
+  $("result").classList.remove("hidden");$("result").textContent=data.message||"Tugas selesai.";
+  bubble(data.message||"Tugas selesai.", "agent");setState("● SELESAI");
+ }catch(e){steps.textContent="Tugas terhenti.";bubble("Ada kendala: "+e.message,"agent");setState("● TERKENDALA")}
+ finally{$("send").disabled=false;$("send").textContent="KIRIM PERINTAH ↗"}
+}
+$("send").onclick=run;
+$("task").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();run()}});
+document.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>{$("task").value=b.dataset.prompt;$("task").focus()});
+load();
 </script>
 </body></html>
