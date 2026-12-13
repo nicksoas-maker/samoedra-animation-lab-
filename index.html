@@ -35,9 +35,11 @@ main{padding:10px 13px 35px}.workspace{border:1px solid var(--line);background:#
 <script>
 const $=id=>document.getElementById(id);
 const chat=$("chat"),steps=$("steps");
-function bubble(text,who){const d=document.createElement("div");d.className="bubble "+who;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
+let history=[];
+function persistHistory(){try{localStorage.setItem("samoedra_history",JSON.stringify(history.slice(-12)))}catch{}}
+function bubble(text,who){const d=document.createElement("div");d.className="bubble "+who;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;history.push({role:who==="user"?"user":"assistant",content:String(text).slice(0,3000)});history=history.slice(-12);persistHistory();return d}
 function setState(s){$("state").textContent=s}
-function load(){try{$("worker").value=localStorage.getItem("samoedra_worker")||$("worker").value;$("key").value=localStorage.getItem("samoedra_key")||""}catch{}}
+function load(){try{$("worker").value=localStorage.getItem("samoedra_worker")||$("worker").value;$("key").value=localStorage.getItem("samoedra_key")||"";const saved=JSON.parse(localStorage.getItem("samoedra_history")||"[]");if(Array.isArray(saved)){history=saved.filter(x=>x&&["user","assistant"].includes(x.role)&&typeof x.content==="string").slice(-12);if(history.length){chat.replaceChildren();history.forEach(m=>{const d=document.createElement("div");d.className="bubble "+(m.role==="user"?"user":"agent");d.textContent=m.content;chat.appendChild(d)});chat.scrollTop=chat.scrollHeight}}}catch{}}
 $("save").onclick=()=>{try{localStorage.setItem("samoedra_worker",$("worker").value.trim());localStorage.setItem("samoedra_key",$("key").value.trim());alert("Pengaturan tersimpan di perangkat ini.")}catch{alert("Browser tidak mengizinkan penyimpanan.")}};
 async function run(){
  const task=$("task").value.trim();if(!task)return;
@@ -45,7 +47,7 @@ async function run(){
  if(!worker||!key){document.querySelector(".settings").open=true;bubble("Isi alamat Worker dan AGENT_ACCESS_KEY di Pengaturan koneksi agen terlebih dahulu.","agent");return}
  bubble(task,"user");$("task").value="";$("send").disabled=true;$("send").textContent="AGEN SEDANG BEKERJA…";setState("● BEKERJA");steps.textContent="Menghubungkan agen ke proyek…";$("result").classList.add("hidden");
  try{
-  const r=await fetch(worker,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"agent-run",task,key})});
+  const r=await fetch(worker,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"agent-run",task,key,history:history.slice(0,-1)})});
   const data=await r.json();if(!r.ok||data.error)throw Error(data.error||"Worker gagal ("+r.status+")");
   steps.replaceChildren();
   (data.steps||[]).forEach(s=>{const el=document.createElement("div");el.className="step";const b=document.createElement("b");b.textContent=s.step+". "+s.action;const t=document.createElement("span");t.textContent=(s.thought?s.thought+" — ":"")+s.result;el.append(b,t);steps.appendChild(el)});
