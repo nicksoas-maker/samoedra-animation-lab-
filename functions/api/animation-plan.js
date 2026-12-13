@@ -28,13 +28,6 @@ export async function onRequestPost({ request, env }) {
       } catch (error) { lastError = error; }
     }
     if (!result) throw lastError || new Error("Model Workers AI tidak tersedia.");
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: prompt }
-      ],
-      temperature: 0.25,
-      max_tokens: 1600
-    });
     let raw = String(result?.response || result?.output_text || "");
     raw = raw.replace(/^\uFEFF/, "").replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "").trim();
     const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
