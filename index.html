@@ -31,7 +31,7 @@ textarea{min-height:76px;resize:vertical}.row{display:flex;gap:8px;flex-wrap:wra
 <div class="row" style="justify-content:space-between;margin-top:10px"><div class="row"><button class="primary" id="play">▶ Putar</button><button id="stop">■ Reset</button></div><div class="muted" id="clock">00:00 / 00:00</div></div>
 <div class="scene-list" id="scenes"></div>
 <div class="tools">
-<div><label>AKSI</label><select id="action"><option value="idle">Diam</option><option value="walk">Berjalan</option><option value="run">Berlari</option><option value="jump">Melompat</option><option value="talk">Berbicara</option></select></div>
+<div><label>AKSI</label><select id="action"><option value="idle">Diam</option><option value="walk">Berjalan</option><option value="run">Berlari</option><option value="jump">Melompat</option><option value="talk">Berbicara</option><option value="sit">Duduk</option><option value="point">Menunjuk</option><option value="dance">Menari</option></select></div>
 <div><label>ARAH GERAK</label><select id="direction"><option value="right">Ke kanan</option><option value="left">Ke kiri</option></select></div>
 <div><label>DURASI (DETIK)</label><input id="duration" type="number" min="1" max="20" value="3"></div>
 <div><label>LATAR</label><select id="background"><option value="field">Padang rumput</option><option value="night">Malam</option><option value="room">Ruangan</option><option value="plain">Polos</option></select></div>
@@ -63,15 +63,15 @@ function bg(type){
  if(type==='room'){ctx.fillStyle='#8e7c6d';ctx.fillRect(0,420,960,120);ctx.fillStyle='#d8e3e9';ctx.fillRect(680,80,150,170);ctx.strokeStyle='#78695f';ctx.lineWidth=9;ctx.strokeRect(680,80,150,170)}
 }
 function drawCharacter(s,t){
- const moving=s.action==='walk'||s.action==='run';
- const speed=s.action==='run'?12:s.action==='walk'?6:2.8;
+ const moving=s.action==='walk'||s.action==='run'||s.action==='dance';
+ const speed=s.action==='run'?12:s.action==='walk'?6:s.action==='dance'?8:2.8;
  const phase=t*speed;
  const stride=moving?Math.sin(phase):0;
- const bob=moving?Math.abs(Math.cos(phase*2))*5:0;
+ const bob=moving?Math.abs(Math.cos(phase*2))*(s.action==='dance'?13:5):0;
  const jump=s.action==='jump'?Math.sin(Math.PI*clamp(t/s.duration,0,1))*150:0;
  const dir=s.direction||'right';
  const x=moving?clamp(dir==='left'?830-t*(s.action==='run'?185:105):130+t*(s.action==='run'?185:105),130,830):480;
- const y=414-jump-bob;
+ const y=414-jump-bob+(s.action==='sit'?22:0);
  const ink=s.character==='robot'?'#25344b':'#202a3c';
  const limb=(x1,y1,x2,y2,width=12)=>{ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()};
  const joint=(x,y,r=7)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()};
@@ -99,7 +99,7 @@ function drawCharacter(s,t){
  // Arms: upper and lower segments rotate from the shoulder and elbow.
  const armSwing=moving?stride*(s.action==='run'?0.9:0.62):0;
  const talking=s.action==='talk'?Math.sin(t*8)*.55:0;
- const leftA=-.55-armSwing+talking, rightA=.55+armSwing+talking;
+ const leftA=s.action==='dance'?-2.35:-.55-armSwing+talking, rightA=s.action==='dance'?2.35:.55+armSwing+talking;
  function arm(side,a){
    const sx=side*2,sy=shoulderY;
    const ex=sx+Math.sin(a)*31,ey=sy+Math.cos(a)*31;
@@ -114,7 +114,7 @@ function drawCharacter(s,t){
    if(s.action==='jump')a=side*.12;
    const hipX=side*3, hx=hipX+Math.sin(a)*31, kneeY=hipY+31+Math.cos(a)*5;
    const footA=moving?Math.sin(phase+Math.PI)*.55:0;
-   const fx=hx+Math.sin(a+footA)*30, fy=0+Math.max(0,Math.cos(phase+(side<0?0:Math.PI)))* (moving?5:0);
+   const fx=s.action==='sit'?hx+side*24:hx+Math.sin(a+footA)*30, fy=s.action==='sit'?18:0+Math.max(0,Math.cos(phase+(side<0?0:Math.PI)))* (moving?5:0);
    limb(hipX,hipY,hx,kneeY,12);joint(hx,kneeY,5);
    limb(hx,kneeY,fx,fy,10);
    // Small shoe makes foot direction visible.
@@ -138,7 +138,7 @@ function makePrompt(){
  const p=$('prompt').value.toLowerCase();
  const bg=p.includes('malam')?'night':p.includes('ruang')||p.includes('rumah')?'room':p.includes('polos')?'plain':'field';
  const character=p.includes('robot')?'robot':'stick';
- const words=[['walk',/jalan|berjalan|melangkah/g],['run',/lari|berlari/g],['jump',/lompat|melompat/g],['talk',/bicara|berbicara|berkata/g],['idle',/diam|berhenti|berdiri/g]];
+ const words=[['walk',/jalan|berjalan|melangkah/g],['run',/lari|berlari/g],['jump',/lompat|melompat/g],['talk',/bicara|berbicara|berkata/g],['sit',/duduk|duduklah/g],['point',/menunjuk|tunjuk|menuding/g],['dance',/menari|berdansa|joget/g],['idle',/diam|berhenti|berdiri/g]];
  const actions=[];
  words.forEach(([action,re])=>{for(const m of p.matchAll(re))actions.push({action,pos:m.index})});
  actions.sort((a,b)=>a.pos-b.pos);
