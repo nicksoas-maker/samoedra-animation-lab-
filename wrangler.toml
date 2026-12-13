@@ -2,3 +2,4 @@ name = "samoedra-animation-lab"
 main = "cloudflare-worker.js"
 compatibility_date = "2026-12-07"
 workers_dev = true
+ai = { binding = "AI" }
