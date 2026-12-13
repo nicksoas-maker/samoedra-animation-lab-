@@ -13,6 +13,22 @@ async function openai(env,prompt,temp=.7){
 }
 export default{async fetch(request,env){if(request.method==="OPTIONS")return new Response(null,{headers:cors});if(request.method!=="POST")return json({error:"Gunakan metode POST."},405);try{const input=await request.json(),action=input.action||"generate-story";
 
+if(action==="animation-plan"){
+ const prompt=String(input.prompt||"").trim().slice(0,5000);
+ if(!prompt)return json({error:"Prompt cerita masih kosong."},400);
+ if(!env.AI)return json({error:"Workers AI belum terhubung. Tambahkan binding AI pada Cloudflare Worker."},503);
+ const system="Kamu sutradara animasi 2D. Ubah cerita menjadi JSON saja: {scenes:[{text,action,objects,background,duration,direction}]}. action harus salah satu walk,run,jump,sit,look,wave,talk,crawl,swim,climb,dodge,fall,fly,idle. objects hanya tree,snake,mountain,rock,house,cloud,water,sun,bird,flower,car,fence,bridge,tent. background field,nature,night. direction right atau left. Buat 1-8 adegan berurutan, jangan menghilangkan kejadian penting, jangan menambah tokoh utama, gunakan Bahasa Indonesia, durasi 3-7 detik.";
+ const result=await env.AI.run("@cf/meta/llama-3.1-8b-instruct",{messages:[{role:"system",content:system},{role:"user",content:prompt}],temperature:0.25,max_tokens:1600});
+ let raw=String(result?.response||result?.output_text||"").replace(/^\uFEFF/,"").replace(/^\`\`\`(?:json)?\s*/i,"").replace(/\s*\`\`\`$/,"").trim();
+ const start=raw.indexOf("{"),end=raw.lastIndexOf("}");
+ if(start<0||end<=start)throw Error("AI tidak mengembalikan JSON adegan yang valid.");
+ const parsed=JSON.parse(raw.slice(start,end+1));
+ const actions=new Set(["walk","run","jump","sit","look","wave","talk","crawl","swim","climb","dodge","fall","fly","idle"]);
+ const objects=new Set(["tree","snake","mountain","rock","house","cloud","water","sun","bird","flower","car","fence","bridge","tent"]);
+ const scenes=(Array.isArray(parsed.scenes)?parsed.scenes:[]).slice(0,8).map(s=>({text:String(s.text||"Adegan").slice(0,180),action:actions.has(s.action)?s.action:"idle",objects:Array.isArray(s.objects)?s.objects.filter(x=>objects.has(x)):[],background:["field","nature","night"].includes(s.background)?s.background:"field",duration:Math.max(3,Math.min(7,Number(s.duration)||4)),direction:s.direction==="left"?-1:1}));
+ if(!scenes.length)throw Error("AI belum menghasilkan adegan.");
+ return json({ok:true,provider:"Cloudflare Workers AI",model:"@cf/meta/llama-3.1-8b-instruct",scenes});
+}
 if(action==="health-check"){const services={openai:{configured:Boolean(env.OPENAI_API_KEY),model:env.OPENAI_TEXT_MODEL||"gpt-4o-mini"},elevenlabs:{configured:Boolean(env.ELEVENLABS_API_KEY)},javanese_tts:{configured:Boolean(env.JAVANESE_TTS_URL),provider:"self-hosted open-source endpoint"},image:{configured:Boolean(env.OPENAI_API_KEY),model:env.OPENAI_IMAGE_MODEL||"gpt-image-1"}};return json({ok:services.openai.configured,provider:"OpenAI",services},services.openai.configured?200:503)}
 if(action==="generate-javanese-voice"){
  const text=String(input.text||"").trim();
