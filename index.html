@@ -102,7 +102,8 @@ function drawCharacter(s,t){
  const leftA=s.action==='dance'?-2.35:-.55-armSwing+talking, rightA=s.action==='dance'?2.35:.55+armSwing+talking;
  function arm(side,a){
    const sx=side*2,sy=shoulderY;
-   const poseA=s.action==='point'&&side===1?Math.PI/2:a;\n   const ex=sx+Math.sin(poseA)*31,ey=sy+Math.cos(poseA)*31;
+   const poseA=s.action==='point'&&side===1?Math.PI/2:a;
+   const ex=sx+Math.sin(poseA)*31,ey=sy+Math.cos(poseA)*31;
    const handA=a+(side===-1?-.35:.35)+(s.action==='talk'?Math.sin(t*10)*.25:0);
    const hx=ex+Math.sin(handA)*27,hy=ey+Math.cos(handA)*27;
    limb(sx,sy,ex,ey,10);joint(ex,ey,5);limb(ex,ey,hx,hy,9);joint(hx,hy,5);
