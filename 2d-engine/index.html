@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10131d"><title>SAMOEDRA 2D Animation Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#10131d;--panel:#191f2d;--line:#30394b;--text:#eef2ff;--muted:#9ca8bd;--accent:#8b9cff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui, sans-serif}
+header{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:17px;margin:0}header small{color:var(--muted)}main{max-width:1100px;margin:auto;padding:16px;display:grid;gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+label{display:block;color:var(--muted);font-size:12px;margin-bottom:7px}textarea,select,input{width:100%;background:#0f1420;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px;font:inherit}
+textarea{min-height:76px;resize:vertical}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}button{background:#28334a;color:var(--text);border:1px solid #3a4965;padding:10px 13px;border-radius:9px;font-weight:600;cursor:pointer}button.primary{background:var(--accent);color:#11172a;border-color:transparent}button:disabled{opacity:.45}
+.stage{padding:8px;background:#0b0e16;border-radius:10px;overflow:hidden}canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:6px}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.scene-list{display:flex;gap:8px;overflow:auto;margin-top:10px}.scene{min-width:130px;text-align:left}.scene.active{outline:2px solid var(--accent)}
+.muted{color:var(--muted);font-size:12px}.status{min-height:18px;color:#b9c6ff;margin-top:8px}
+@media(max-width:600px){main{padding:10px}.tools{grid-template-columns:repeat(2,minmax(0,1fr))}header{padding:13px}}
+</style></head>
+<body>
+<header><div><h1>SAMOEDRA · 2D ANIMATION LAB</h1><small>Mesin animasi 2D lokal — tanpa API key</small></div><span class="muted">Prototype 0.1</span></header>
+<main>
+<section class="panel">
+<label for="prompt">PROMPT CERITA / ADEGAN</label>
+<textarea id="prompt">Seorang stickman berjalan ke kanan, lalu melompat dan berhenti. Latar padang rumput.</textarea>
+<div class="row" style="margin-top:9px"><button class="primary" id="make">Buat animasi dari prompt</button><button id="add">Tambah adegan</button></div>
+<div class="muted" style="margin-top:8px">Kata yang dikenali: jalan, lari, lompat, bicara, diam/berhenti. Prompt sederhana diproses langsung di perangkat.</div>
+</section>
+<section class="panel">
+<div class="stage"><canvas id="screen" width="960" height="540"></canvas></div>
+<div class="row" style="justify-content:space-between;margin-top:10px"><div class="row"><button class="primary" id="play">▶ Putar</button><button id="stop">■ Reset</button></div><div class="muted" id="clock">00:00 / 00:00</div></div>
+<div class="scene-list" id="scenes"></div>
+<div class="tools">
+<div><label>AKSI</label><select id="action"><option value="idle">Diam</option><option value="walk">Berjalan</option><option value="run">Berlari</option><option value="jump">Melompat</option><option value="talk">Berbicara</option></select></div>
+<div><label>DURASI (DETIK)</label><input id="duration" type="number" min="1" max="20" value="3"></div>
+<div><label>LATAR</label><select id="background"><option value="field">Padang rumput</option><option value="night">Malam</option><option value="room">Ruangan</option><option value="plain">Polos</option></select></div>
+<div><label>KARAKTER</label><select id="character"><option value="stick">Stickman</option><option value="robot">Robot sederhana</option></select></div>
+</div>
+<div class="row" style="margin-top:10px"><button id="apply">Terapkan ke adegan</button><button id="export" class="primary">Render & simpan video</button></div>
+<div class="status" id="status">Siap. Buat animasi dari prompt untuk memulai.</div>
+<div class="muted">Ekspor memakai perekam canvas browser dan menghasilkan WebM (bukan MP4). Lama render mengikuti durasi animasi.</div>
+</section>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('screen'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let scenes=[{action:'walk',duration:3,background:'field',character:'stick'},{action:'jump',duration:2,background:'field',character:'stick'},{action:'idle',duration:2,background:'field',character:'stick'}];
+let current=0,playing=false,elapsed=0,last=0,raf=0,recording=false;
+const total=()=>scenes.reduce((s,x)=>s+x.duration,0);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function sceneAt(t){let n=0;for(let i=0;i<scenes.length;i++){if(t<n+scenes[i].duration)return {scene:scenes[i],index:i,local:t-n};n+=scenes[i].duration}return {scene:scenes[scenes.length-1],index:scenes.length-1,local:scenes[scenes.length-1].duration}}
+function bg(type){
+ const g=ctx.createLinearGradient(0,0,0,540);
+ if(type==='night'){g.addColorStop(0,'#111a36');g.addColorStop(1,'#343b5a')}
+ else if(type==='room'){g.addColorStop(0,'#b7a58b');g.addColorStop(1,'#776b60')}
+ else if(type==='plain'){g.addColorStop(0,'#dce6ef');g.addColorStop(1,'#aab9c7')}
+ else{g.addColorStop(0,'#8bc4e8');g.addColorStop(.72,'#d7e8c3');g.addColorStop(1,'#6b9d62')}
+ ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
+ if(type==='field'){ctx.fillStyle='#5d9957';ctx.fillRect(0,430,960,110);ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.arc(790,100,38,0,Math.PI*2);ctx.fill()}
+ if(type==='night'){ctx.fillStyle='#f2edcf';ctx.beginPath();ctx.arc(790,95, thirty=32,0,Math.PI*2);ctx.fill();for(let i=0;i<35;i++){ctx.fillStyle='#fff';ctx.fillRect((i*137)%950,(i*71)%300,3,3)}}
+ if(type==='room'){ctx.fillStyle='#8e7c6d';ctx.fillRect(0,420,960,120);ctx.fillStyle='#d8e3e9';ctx.fillRect(680,80,150,170);ctx.strokeStyle='#78695f';ctx.lineWidth=9;ctx.strokeRect(680,80,150,170)}
+}
+function drawCharacter(s,t){
+ const cycle=t*(s.action==='run'?13:s.action==='walk'?7:3),moving=s.action==='walk'||s.action==='run';
+ const baseX= moving?clamp(120+t*(s.action==='run'?190:110),120,800):480;
+ let jump=0;if(s.action==='jump')jump=Math.sin(Math.PI*clamp(t/s.duration,0,1))*145;
+ const x=baseX,y=405-jump+Math.abs(Math.sin(cycle))* (moving?5:0);
+ const swing=moving?Math.sin(cycle)*.65:0;
+ ctx.save();ctx.translate(x,y);ctx.lineCap='round';ctx.lineJoin='round';
+ const color='#202a3c';ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=13;
+ if(s.character==='robot'){
+ ctx.fillStyle='#9daec4';ctx.strokeStyle='#26354c';ctx.lineWidth=8;ctx.fillRect(-31,-132,62,54);ctx.strokeRect(-31,-132,62,54);ctx.fillStyle='#27364d';ctx.fillRect(-18,-113,10,8);ctx.fillRect(9,-113,10,8);
+ }else{ctx.beginPath();ctx.arc(0,-145,27,0,Math.PI*2);ctx.fill()}
+ ctx.strokeStyle=s.character==='robot'?'#26354c':color;ctx.lineWidth=13;
+ // torso and arms
+ ctx.beginPath();ctx.moveTo(0,-116);ctx.lineTo(0,-48);ctx.stroke();
+ let arm=s.action==='talk'?Math.sin(t*12)*.5:swing;
+ ctx.beginPath();ctx.moveTo(0,-103);ctx.lineTo(-38+arm*25,-72-Math.abs(arm)*12);ctx.moveTo(0,-103);ctx.lineTo(38-arm*25,-72+Math.abs(arm)*12);ctx.stroke();
+ // legs
+ const leg=s.action==='jump'?0:swing;
+ ctx.beginPath();ctx.moveTo(0,-48);ctx.lineTo(-25+leg*32,0);ctx.moveTo(0,-48);ctx.lineTo(25-leg*32,0);ctx.stroke();
+ if(s.action==='talk'){ctx.fillStyle='#e8a0a0';ctx.beginPath();ctx.arc(30,-145+Math.sin(t*12)*4,5,0,Math.PI*2);ctx.fill()}
+ ctx.restore();
+}
+function render(t=elapsed){
+ const o=sceneAt(t),s=o.scene;current=o.index;bg(s.background);drawCharacter(s,o.local);
+ ctx.fillStyle='rgba(12,18,30,.72)';ctx.fillRect(18,18,210,38);ctx.fillStyle='#fff';ctx.font='18px system-ui';ctx.fillText('Adegan '+(o.index+1)+' · '+s.action,32,44);
+ $('clock').textContent=fmt(t)+' / '+fmt(total());renderList();
+}
+function fmt(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')}
+function renderList(){const el=$('scenes');el.innerHTML='';scenes.forEach((s,i)=>{const b=document.createElement('button');b.className='scene'+(i===current?' active':'');b.textContent=(i+1)+'. '+s.action+' · '+s.duration+'s';b.onclick=()=>{pause();elapsed=scenes.slice(0,i).reduce((a,x)=>a+x.duration,0);render()};el.appendChild(b)})}
+function pause(){playing=false;cancelAnimationFrame(raf);$('play').textContent='▶ Putar'}
+function tick(now){if(!playing)return;if(!last)last=now;elapsed+=(now-last)/1000;last=now;if(elapsed>=total()){elapsed=total();playing=false;$('play').textContent='▶ Putar'}render();if(playing)raf=requestAnimationFrame(tick)}
+function play(){if(elapsed>=total())elapsed=0;playing=true;last=0;$('play').textContent='Ⅱ Jeda';raf=requestAnimationFrame(tick)}
+function makePrompt(){
+ const p=$('prompt').value.toLowerCase();const bg=p.includes('malam')?'night':p.includes('ruang')||p.includes('rumah')?'room':p.includes('polos')?'plain':'field';
+ const character=p.includes('robot')?'robot':'stick';const actions=[];
+ const words=[['walk',/jalan|berjalan|melangkah/],['run',/lari|berlari/],['jump',/lompat|melompat/],['talk',/bicara|berbicara|berkata/],['idle',/diam|berhenti|berdiri/]];
+ words.forEach(([a,re])=>{const m=p.match(re);if(m)actions.push({a,pos:m.index})});actions.sort((a,b)=>a.pos-b.pos);
+ if(!actions.length)actions.push({a:'idle',pos:0});
+ scenes=actions.map(x=>({action:x.a,duration:3,background:bg,character}));current=0;elapsed=0;pause();render();$('status').textContent='Berhasil membuat '+scenes.length+' adegan dari kata aksi yang dikenali.';
+}
+$('make').onclick=makePrompt;
+$('add').onclick=()=>{scenes.push({action:'idle',duration:3,background:'field',character:'stick'});render()};
+$('apply').onclick=()=>{const s=scenes[current];s.action=$('action').value;s.duration=clamp(Number($('duration').value)||3,1,20);s.background=$('background').value;s.character=$('character').value;elapsed=scenes.slice(0,current).reduce((a,x)=>a+x.duration,0);render();$('status').textContent='Pengaturan adegan diperbarui.'};
+$('play').onclick=()=>playing?pause():play();
+$('stop').onclick=()=>{pause();elapsed=0;render()};
+$('export').onclick=async()=>{
+ if(recording)return;
+ if(!canvas.captureStream||!window.MediaRecorder){$('status').textContent='Browser ini belum mendukung perekaman canvas.';return}
+ pause();elapsed=0;render();recording=true;$('export').disabled=true;$('status').textContent='Merender video… jangan tutup halaman.';
+ const stream=canvas.captureStream(30);let mime='video/webm;codecs=vp9';if(!MediaRecorder.isTypeSupported(mime))mime='video/webm';
+ let rec;try{rec=new MediaRecorder(stream,{mimeType:mime})}catch(e){rec=new MediaRecorder(stream)}
+ const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ rec.onstop=()=>{const blob=new Blob(chunks,{type:'video/webm'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='samoedra-animasi-2d.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);stream.getTracks().forEach(t=>t.stop());recording=false;$('export').disabled=false;$('status').textContent='Selesai. Video WebM sudah diunduh.'};
+ rec.start();const start=performance.now();
+ function frame(){const t=(performance.now()-start)/1000;elapsed=Math.min(t,total());render();if(t<total())requestAnimationFrame(frame);else rec.stop()}
+ requestAnimationFrame(frame);
+};
+render();
+})();
+</script></body></html>
