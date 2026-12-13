@@ -37,3 +37,17 @@ Workflow GitHub Actions `.github/workflows/build-android.yml` membuat debug APK 
 
 ## Lisensi
 Wan 2.1 upstream: https://github.com/Wan-Video/Wan2.1 — periksa lisensi dan ketentuan model upstream sebelum penggunaan. Adapter SAMOEDRA disediakan sebagai kode integrasi.
+
+## Prompt-to-animation AI (Cloudflare Pages)
+
+The main app now calls `/api/animation-plan`. Cloudflare Pages runs `functions/api/animation-plan.js`, which uses the Cloudflare Workers AI binding (model `@cf/meta/llama-3.1-8b-instruct`) to interpret the user's Indonesian prompt into ordered animation scenes. No OpenAI API key is used.
+
+**One-time Cloudflare setup is required:**
+1. Open the Cloudflare Pages project connected to this repository.
+2. Go to **Settings → Functions → Workers AI** (the menu wording can vary).
+3. Add a Workers AI binding named exactly **AI**.
+4. Save and allow the next GitHub push to deploy the Pages Function.
+
+Workers AI availability and free usage are subject to Cloudflare account limits, model availability, and current pricing/quotas; it is not unlimited. If the AI binding is missing or the app is opened on GitHub Pages, the browser falls back to its local rule-based parser.
+
+**Honest capability boundary:** the current browser renderer animates the uploaded character as a single image/sprite and composes procedural 2D scenery/objects. The AI plans scenes and actions; it does not yet generate new character poses or full AI video frames. The Wan 2.1 image-to-video backend remains a separate GPU-server requirement. Do not describe this build as unrestricted text-to-video generation.
