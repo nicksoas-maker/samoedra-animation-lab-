@@ -194,11 +194,43 @@ if(action==="agent-run"){
  const system="Kamu adalah SAMOEDRA, agen pengembang perangkat lunak otonom yang bekerja langsung pada repositori GitHub milik pengguna. Pahami tujuan, rencanakan, gunakan alat, verifikasi hasil. Balas satu objek JSON valid tanpa markdown: {thought:string,tool:'list_files'|'read_file'|'write_file'|'finish',args:object,message:string}. list_files args {}; read_file args {path}; write_file args {path,content,message}. Konteks memori proyek dan isi skill yang relevan sudah dimuat lengkap pada pesan pengguna. Gunakan langsung sebagai panduan; jangan membuang langkah untuk membaca ulang dokumen tersebut. Baca file kode sumber yang relevan melalui read_file sebelum mengubahnya. Untuk tugas multi-file lakukan langkah bertahap: daftar, baca skill dan file sumber yang relevan, lalu tulis file. Agen boleh membuat atau memperbarui skill baru di agent/skills/ setelah membaca prosedur self-extension.md; skill baru harus berisi prosedur yang dapat digunakan ulang, bukan klaim kemampuan yang belum tersedia. Jangan menulis file yang belum dibaca kecuali file baru. Jangan pernah mengubah secret, konfigurasi deployment, workflow, dependensi, atau file di luar daftar yang diizinkan. Jangan mengklaim tes berhasil jika tidak dijalankan. Setelah setiap perubahan, lanjutkan inspeksi atau pemeriksaan logika bila perlu. Jangan mengulang alat yang gagal. Maksimal 5 langkah. Jika tugas selesai, tool=finish dan message berisi ringkasan jujur. Jika butuh secret/izin, jelaskan di message dan finish.";
  const priorHistory=Array.isArray(input.history)?input.history.filter(x=>x&&["user","assistant"].includes(x.role)&&typeof x.content==="string").slice(-8).map(x=>({role:x.role,content:x.content.slice(0,3000)})):[];
  let messages=[{role:"system",content:system},...priorHistory,{role:"user",content:"PERINTAH PENGGUNA:\n"+task+"\n\nSKILL YANG SUDAH DIMUAT:\n"+JSON.stringify(loadedSkills)+"\n\nFILE PROYEK YANG TERSEDIA:\n"+JSON.stringify(manifest)}];
+ function parseAgentCall(value){
+  let raw=String(value||"").trim().replace(/^\uFEFF/,"");
+  raw=raw.replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"").trim();
+  const candidates=[raw];
+  const first=raw.indexOf("{"),last=raw.lastIndexOf("}");
+  if(first>=0&&last>first)candidates.push(raw.slice(first,last+1));
+  for(const candidate of candidates){
+   try{
+    const parsed=JSON.parse(candidate);
+    const call=Array.isArray(parsed)?parsed[0]:parsed;
+    if(call&&typeof call==="object"){
+     let tool=String(call.tool||call.action||call.name||"").toLowerCase().replace(/[ -]/g,"_");
+     if(["list","listfiles","list_files"].includes(tool))tool="list_files";
+     if(["read","readfile","read_file"].includes(tool))tool="read_file";
+     if(["write","writefile","write_file","edit_file"].includes(tool))tool="write_file";
+     if(["done","complete","finish"].includes(tool))tool="finish";
+     if(["list_files","read_file","write_file","finish"].includes(tool))return {...call,tool,args:call.args&&typeof call.args==="object"?call.args:{}};
+    }
+   }catch{}
+  }
+  return null;
+ }
  for(let n=0;n<5;n++){
-  const out=await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast",{messages,temperature:.15,max_tokens:6500});
-  let raw=String(out.response||out.output_text||"").trim().replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"");
-  const a=raw.indexOf("{"),b=raw.lastIndexOf("}");if(a<0||b<=a)throw Error("AI tidak menghasilkan instruksi alat yang valid.");
-  let call;try{call=JSON.parse(raw.slice(a,b+1))}catch{throw Error("Format instruksi AI tidak valid: "+raw.slice(0,180))}
+  let raw="",call=null,lastModelError="";
+  for(let attempt=0;attempt<3&&!call;attempt++){
+   try{
+    const retryMessages=attempt===0?messages:[...messages,{role:"user",content:"PERBAIKI FORMAT. Balas SATU objek JSON valid saja, tanpa markdown atau penjelasan. Gunakan tepat salah satu tool: list_files, read_file, write_file, finish. Bentuk: {\\"thought\\":\\"...\\",\\"tool\\":\\"read_file\\",\\"args\\":{\\"path\\":\\"index.html\\"},\\"message\\":\\"\\"}. Jangan mengulang teks lain."}];
+    const out=await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast",{messages:retryMessages,temperature:attempt===0?.1:0,max_tokens:6500});
+    raw=String(out?.response||out?.output_text||out?.result?.response||"").trim();
+    call=parseAgentCall(raw);
+    if(!call)lastModelError="Respons AI bukan objek instruksi JSON yang dikenali: "+raw.slice(0,220);
+   }catch(error){lastModelError=String(error?.message||error)}
+  }
+  if(!call){
+   steps.push({step:n+1,action:"Format AI diperbaiki ulang tetapi tetap gagal",result:lastModelError.slice(0,500)});
+   return json({ok:false,error:"AI belum menghasilkan format instruksi yang bisa dijalankan setelah 3 percobaan. Tidak ada file yang diubah pada langkah ini.",steps,files_changed:steps.filter(x=>x.action.startsWith("Menulis")).map(x=>x.action.slice(8))},502);
+  }
   const tool=String(call.tool||"");let result="";
   if(tool==="finish"){steps.push({step:n+1,thought:String(call.thought||"").slice(0,500),action:"Selesai",result:String(call.message||"Tugas selesai.")});return json({ok:true,message:String(call.message||"Tugas selesai."),steps,files_changed:steps.filter(x=>x.action.startsWith("Menulis")).map(x=>x.action.slice(8))})}
   try{
@@ -207,7 +239,7 @@ if(action==="agent-run"){
    else if(tool==="write_file"){const path=String(call.args?.path||"");const sha=await writeFile(path,String(call.args?.content||""),call.args?.message);result=JSON.stringify({path,commit_sha:sha.commit,verified:sha.verified});steps.push({step:n+1,thought:String(call.thought||"").slice(0,400),action:"Menulis "+path,result:"Commit "+String(sha.commit).slice(0,12)+" — dibaca ulang dan diverifikasi."});}
    else throw Error("Alat AI tidak dikenal: "+tool);
   }catch(e){result=JSON.stringify({error:String(e.message||e)});steps.push({step:n+1,thought:String(call.thought||"").slice(0,400),action:"Gagal: "+tool,result:String(e.message||e).slice(0,500)});}
-  messages.push({role:"assistant",content:raw.slice(0,12000)},{role:"user",content:"HASIL ALAT:\n"+result+"\nLanjutkan tugas dengan alat yang sesuai atau akhiri secara jujur."});
+  messages.push({role:"assistant",content:JSON.stringify(call)},{role:"user",content:"HASIL ALAT:\n"+result+"\nLanjutkan tugas. Balas hanya satu objek JSON valid dengan tool list_files, read_file, write_file, atau finish. Jangan gunakan markdown."});
  }
  return json({ok:true,message:"Batas langkah otomatis tercapai. Periksa aktivitas; jalankan perintah lanjutan untuk melanjutkan pekerjaan.",steps,files_changed:steps.filter(x=>x.action.startsWith("Menulis")).map(x=>x.action.slice(8))});
 }
