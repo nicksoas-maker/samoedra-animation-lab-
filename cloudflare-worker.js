@@ -186,7 +186,7 @@ if(action==="agent-run"){
  async function github(url,opts={}){const r=await fetch(url,{...opts,headers:{...headers,...opts.headers}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error("GitHub HTTP "+r.status+": "+(d.message||"permintaan gagal"));return d}
  async function readFile(path){if(!allowed(path))throw Error("Path tidak diizinkan: "+path);const d=await github(api+"/contents/"+path+"?ref="+branch);if(d.type!=="file"||Number(d.size)>50000)throw Error("Bukan file teks yang didukung atau file terlalu besar: "+path);const raw=atob(String(d.content||"").replace(/\s/g,""));const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));const content=new TextDecoder().decode(bytes);readPaths.add(path);return {content,sha:d.sha}}
  async function listFiles(){const d=await github(api+"/git/trees/"+branch+"?recursive=1");if(d.truncated)throw Error("Daftar file repositori terpotong.");return (d.tree||[]).filter(x=>x.type==="blob"&&allowed(x.path)).map(x=>({path:x.path,size:x.size})).slice(0,100)}
- async function writeFile(path,content,message){if(!allowed(path))throw Error("Agen tidak diizinkan mengubah file ini: "+path);if(typeof content!=="string"||!content.trim()||content.length>50000)throw Error("Isi file harus berisi teks dan tidak boleh lebih dari 50 KB.");let prior=null;try{prior=await readFile(path)}catch(e){if(!String(e).includes("HTTP 404"))throw e}const body={message:String(message||"Samoedra Agent: "+path).slice(0,120),content:btoa(unescape(encodeURIComponent(content))),branch};if(prior&&!readPaths.has(path))throw Error("Baca file sumber terlebih dahulu sebelum mengubah file yang sudah ada: "+path);if(prior)body.sha=prior.sha;const d=await github(api+"/contents/"+path,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const verified=await readFile(path);if(verified.content!==content)throw Error("Verifikasi gagal: isi file setelah commit tidak sama dengan hasil yang dikirim.");return {commit:d.commit?.sha||"tersimpan",verified:true}}
+ async function writeFile(path,content,message){if(!allowed(path))throw Error("Agen tidak diizinkan mengubah file ini: "+path);if(typeof content!=="string"||!content.trim()||content.length>50000)throw Error("Isi file harus berisi teks dan tidak boleh lebih dari 50 KB.");const wasReadBefore=readPaths.has(path);let prior=null;try{prior=await readFile(path)}catch(e){if(!String(e).includes("HTTP 404"))throw e}if(prior&&!wasReadBefore)throw Error("Baca file sumber terlebih dahulu sebelum mengubah file yang sudah ada: "+path);const body={message:String(message||"Samoedra Agent: "+path).slice(0,120),content:btoa(unescape(encodeURIComponent(content))),branch};if(prior)body.sha=prior.sha;const d=await github(api+"/contents/"+path,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const verified=await readFile(path);if(verified.content!==content)throw Error("Verifikasi gagal: isi file setelah commit tidak sama dengan hasil yang dikirim.");return {commit:d.commit?.sha||"tersimpan",verified:true}}
  const manifest=await listFiles();
  const skillPaths=manifest.filter(x=>x.path==="agent/memory.md"||(x.path.startsWith("agent/skills/")&&x.path.endsWith(".md"))).map(x=>x.path).slice(0,13);
  const loadedSkills=[];
@@ -217,15 +217,18 @@ if(action==="agent-run"){
   return null;
  }
  for(let n=0;n<5;n++){
-  let raw="",call=null,lastModelError="";
-  for(let attempt=0;attempt<3&&!call;attempt++){
+  let raw="",call=null,lastModelError="",selectedModel="";
+  const agentModels=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"];
+  for(let attempt=0;attempt<agentModels.length&&!call;attempt++){
+   const candidate=agentModels[attempt];
    try{
-    const retryMessages=attempt===0?messages:[...messages,{role:"user",content:'PERBAIKI FORMAT. Balas SATU objek JSON valid saja, tanpa markdown atau penjelasan. Gunakan tepat salah satu tool: list_files, read_file, write_file, finish. Bentuk: {"thought":"...","tool":"read_file","args":{"path":"index.html"},"message":""}. Jangan mengulang teks lain.'}];
-    const out=await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast",{messages:retryMessages,temperature:attempt===0?.1:0,max_tokens:6500});
+    const retryMessages=attempt===0?messages:[...messages,{role:"user",content:'FORMAT JSON TIDAK VALID PADA MODEL SEBELUMNYA. Coba lagi dengan SATU objek JSON valid saja, tanpa markdown atau penjelasan. Gunakan tepat salah satu tool: list_files, read_file, write_file, finish. Bentuk: {"thought":"...","tool":"read_file","args":{"path":"index.html"},"message":""}. Pastikan semua string memakai tanda kutip ganda dan JSON dapat diparse.'}];
+    const out=await env.AI.run(candidate,{messages:retryMessages,temperature:0,max_tokens:6500});
     raw=String(out?.response||out?.output_text||out?.result?.response||"").trim();
     call=parseAgentCall(raw);
-    if(!call)lastModelError="Respons AI bukan objek instruksi JSON yang dikenali: "+raw.slice(0,220);
-   }catch(error){lastModelError=String(error?.message||error)}
+    if(call){selectedModel=candidate;break}
+    lastModelError=candidate+": respons bukan instruksi JSON yang dikenali: "+raw.slice(0,180);
+   }catch(error){lastModelError=candidate+": "+String(error?.message||error)}
   }
   if(!call){
    steps.push({step:n+1,action:"Format AI diperbaiki ulang tetapi tetap gagal",result:lastModelError.slice(0,500)});
@@ -234,9 +237,9 @@ if(action==="agent-run"){
   const tool=String(call.tool||"");let result="";
   if(tool==="finish"){steps.push({step:n+1,thought:String(call.thought||"").slice(0,500),action:"Selesai",result:String(call.message||"Tugas selesai.")});return json({ok:true,message:String(call.message||"Tugas selesai."),steps,files_changed:steps.filter(x=>x.action.startsWith("Menulis")).map(x=>x.action.slice(8))})}
   try{
-   if(tool==="list_files"){result=JSON.stringify(manifest);steps.push({step:n+1,thought:String(call.thought||"").slice(0,400),action:"Memeriksa struktur proyek",result:"Menemukan "+manifest.length+" file yang dapat diakses."})}
-   else if(tool==="read_file"){const path=String(call.args?.path||"");const f=await readFile(path);result=JSON.stringify({path,content:f.content,sha:f.sha});steps.push({step:n+1,thought:String(call.thought||"").slice(0,400),action:"Membaca "+path,result:"Berhasil membaca "+f.content.length+" karakter."})}
-   else if(tool==="write_file"){const path=String(call.args?.path||"");const sha=await writeFile(path,String(call.args?.content||""),call.args?.message);result=JSON.stringify({path,commit_sha:sha.commit,verified:sha.verified});steps.push({step:n+1,thought:String(call.thought||"").slice(0,400),action:"Menulis "+path,result:"Commit "+String(sha.commit).slice(0,12)+" — dibaca ulang dan diverifikasi."});}
+   if(tool==="list_files"){result=JSON.stringify(manifest);steps.push({step:n+1,thought:String(call.thought||"").slice(0,400),action:"Memeriksa struktur proyek",result:"Menemukan "+manifest.length+" file yang dapat diakses. Model: "+selectedModel})}
+   else if(tool==="read_file"){const path=String(call.args?.path||"");const f=await readFile(path);result=JSON.stringify({path,content:f.content,sha:f.sha});steps.push({step:n+1,thought:String(call.thought||"").slice(0,400),action:"Membaca "+path,result:"Berhasil membaca "+f.content.length+" karakter. Model: "+selectedModel})}
+   else if(tool==="write_file"){const path=String(call.args?.path||"");const sha=await writeFile(path,String(call.args?.content||""),call.args?.message);result=JSON.stringify({path,commit_sha:sha.commit,verified:sha.verified});steps.push({step:n+1,thought:String(call.thought||"").slice(0,400),action:"Menulis "+path,result:"Commit "+String(sha.commit).slice(0,12)+" — dibaca ulang dan diverifikasi. Model: "+selectedModel});}
    else throw Error("Alat AI tidak dikenal: "+tool);
   }catch(e){result=JSON.stringify({error:String(e.message||e)});steps.push({step:n+1,thought:String(call.thought||"").slice(0,400),action:"Gagal: "+tool,result:String(e.message||e).slice(0,500)});}
   messages.push({role:"assistant",content:JSON.stringify(call)},{role:"user",content:"HASIL ALAT:\n"+result+"\nLanjutkan tugas. Balas hanya satu objek JSON valid dengan tool list_files, read_file, write_file, atau finish. Jangan gunakan markdown."});
