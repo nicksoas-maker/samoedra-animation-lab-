@@ -92,6 +92,29 @@ jobs:
             console.log("::warning::Worker deployed, but OPENAI_API_KEY is not configured. Add it to Cloudflare Worker secrets before using ChatGPT script generation.");
           }
           NODE
+      - name: Test free Workers AI animation planning
+        run: |
+          node --input-type=module <<'NODE'
+          const response = await fetch("https://samoedra-animation-lab.nicksoas.workers.dev", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "animation-plan",
+              prompt: "Karakter berjalan melewati pohon lalu melihat ular di dekat batu."
+            })
+          });
+          const data = await response.json();
+          console.log(JSON.stringify({
+            http_ok: response.ok,
+            provider: data.provider,
+            model: data.model,
+            scene_count: data.scenes?.length || 0,
+            error: data.error
+          }, null, 2));
+          if (!response.ok || !Array.isArray(data.scenes) || data.scenes.length < 1) {
+            throw new Error("Workers AI animation-plan test failed: " + String(data.error || response.status));
+          }
+          NODE
       - name: Test ChatGPT long-form script generation
         run: |
           node --input-type=module <<'NODE'
