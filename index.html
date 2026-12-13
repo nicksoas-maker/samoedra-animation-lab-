@@ -102,7 +102,7 @@ function drawCharacter(s,t){
  const leftA=s.action==='dance'?-2.35:-.55-armSwing+talking, rightA=s.action==='dance'?2.35:.55+armSwing+talking;
  function arm(side,a){
    const sx=side*2,sy=shoulderY;
-   const ex=sx+Math.sin(a)*31,ey=sy+Math.cos(a)*31;
+   const poseA=s.action==='point'&&side===1?Math.PI/2:a;\n   const ex=sx+Math.sin(poseA)*31,ey=sy+Math.cos(poseA)*31;
    const handA=a+(side===-1?-.35:.35)+(s.action==='talk'?Math.sin(t*10)*.25:0);
    const hx=ex+Math.sin(handA)*27,hy=ey+Math.cos(handA)*27;
    limb(sx,sy,ex,ey,10);joint(ex,ey,5);limb(ex,ey,hx,hy,9);joint(hx,hy,5);
@@ -110,9 +110,9 @@ function drawCharacter(s,t){
  arm(-1,leftA);arm(1,rightA);
  // Legs use separate hip/knee/ankle joints for a readable walking cycle.
  function leg(side){
-   let a=moving?stride*(s.action==='run'?0.95:0.72):0;
+   let a=moving?stride*(s.action==='run'?0.95:0.72):0;\n   if(s.action==='dance')a=side*0.55+stride*0.5;
    if(s.action==='jump')a=side*.12;
-   const hipX=side*3, hx=hipX+Math.sin(a)*31, kneeY=hipY+31+Math.cos(a)*5;
+   const hipX=side*3, hx=s.action==='sit'?side*30:hipX+Math.sin(a)*31, kneeY=s.action==='sit'?hipY+38:hipY+31+Math.cos(a)*5;
    const footA=moving?Math.sin(phase+Math.PI)*.55:0;
    const fx=s.action==='sit'?hx+side*24:hx+Math.sin(a+footA)*30, fy=s.action==='sit'?18:0+Math.max(0,Math.cos(phase+(side<0?0:Math.PI)))* (moving?5:0);
    limb(hipX,hipY,hx,kneeY,12);joint(hx,kneeY,5);
