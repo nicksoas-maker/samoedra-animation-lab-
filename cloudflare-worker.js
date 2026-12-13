@@ -220,7 +220,7 @@ if(action==="agent-run"){
   let raw="",call=null,lastModelError="";
   for(let attempt=0;attempt<3&&!call;attempt++){
    try{
-    const retryMessages=attempt===0?messages:[...messages,{role:"user",content:"PERBAIKI FORMAT. Balas SATU objek JSON valid saja, tanpa markdown atau penjelasan. Gunakan tepat salah satu tool: list_files, read_file, write_file, finish. Bentuk: {\\"thought\\":\\"...\\",\\"tool\\":\\"read_file\\",\\"args\\":{\\"path\\":\\"index.html\\"},\\"message\\":\\"\\"}. Jangan mengulang teks lain."}];
+    const retryMessages=attempt===0?messages:[...messages,{role:"user",content:'PERBAIKI FORMAT. Balas SATU objek JSON valid saja, tanpa markdown atau penjelasan. Gunakan tepat salah satu tool: list_files, read_file, write_file, finish. Bentuk: {"thought":"...","tool":"read_file","args":{"path":"index.html"},"message":""}. Jangan mengulang teks lain.'}];
     const out=await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast",{messages:retryMessages,temperature:attempt===0?.1:0,max_tokens:6500});
     raw=String(out?.response||out?.output_text||out?.result?.response||"").trim();
     call=parseAgentCall(raw);
