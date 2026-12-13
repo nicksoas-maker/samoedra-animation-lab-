@@ -23,7 +23,7 @@ textarea{min-height:76px;resize:vertical}.row{display:flex;gap:8px;flex-wrap:wra
 <section class="panel">
 <label for="prompt">PROMPT CERITA / ADEGAN</label>
 <textarea id="prompt">Seorang stickman berjalan ke kanan, lalu melompat dan berhenti. Latar padang rumput.</textarea>
-<div class="row" style="margin-top:9px"><button class="primary" id="make">Buat animasi dari prompt</button><button id="add">Tambah adegan</button></div>
+<div class="row" style="margin-top:9px"><button class="primary" id="make">Buat animasi dari prompt</button><button id="add">Tambah adegan</button><button id="duplicate">Duplikasi adegan</button><button id="delete">Hapus adegan</button></div>
 <div class="muted" style="margin-top:8px">Kata yang dikenali: jalan, lari, lompat, bicara, diam/berhenti. Tambahkan 'ke kiri/kanan' dan durasi seperti 'jalan 4 detik lalu lompat 2 detik'. Diproses langsung di perangkat.</div>
 </section>
 <section class="panel">
@@ -155,6 +155,8 @@ function makePrompt(){
 }
 $('make').onclick=makePrompt;
 $('add').onclick=()=>{scenes.push({action:'idle',duration:3,background:'field',character:'stick',direction:'right'});render()};
+$('duplicate').onclick=()=>{const copy={...scenes[current]};scenes.splice(current+1,0,copy);current++;elapsed=scenes.slice(0,current).reduce((a,x)=>a+x.duration,0);render();$('status').textContent='Adegan berhasil diduplikasi.'};
+$('delete').onclick=()=>{if(scenes.length===1){$('status').textContent='Minimal harus ada satu adegan.';return}scenes.splice(current,1);current=Math.min(current,scenes.length-1);elapsed=scenes.slice(0,current).reduce((a,x)=>a+x.duration,0);render();$('status').textContent='Adegan dihapus.'};
 $('apply').onclick=()=>{const s=scenes[current];s.action=$('action').value;s.duration=clamp(Number($('duration').value)||3,1,20);s.background=$('background').value;s.character=$('character').value;s.direction=$('direction').value;elapsed=scenes.slice(0,current).reduce((a,x)=>a+x.duration,0);render();$('status').textContent='Pengaturan adegan diperbarui.'};
 $('play').onclick=()=>playing?pause():play();
 $('stop').onclick=()=>{pause();elapsed=0;render()};
