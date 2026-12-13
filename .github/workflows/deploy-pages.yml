@@ -24,7 +24,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Validate application JavaScript
-        run: node --check studio.js && node --check cloudflare-worker.js && node --check wan-studio.js && python -m py_compile wan-server/app.py
+        run: |
+          node --check studio.js
+          node --check cloudflare-worker.js
+          node --check wan-studio.js
+          python -m py_compile wan-server/app.py
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, re.I | re.S)
+          Path("/tmp/samoedra-inline.js").write_text("\\n;\\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/samoedra-inline.js
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload site
