@@ -9,7 +9,7 @@ export async function onRequestPost({ request, env }) {
     const body = await request.json();
     const prompt = String(body.prompt || "").trim().slice(0, 5000);
     if (!prompt) return reply({ error: "Prompt cerita masih kosong." }, 400);
-    const system = "Kamu adalah sutradara animasi 2D. Ubah cerita pengguna menjadi rencana adegan animasi. Balas HANYA JSON valid tanpa markdown dengan bentuk: {\"scenes\":[{\"text\":\"deskripsi adegan singkat\",\"action\":\"walk|run|jump|sit|look|wave|talk|idle\",\"objects\":[\"tree\",\"snake\",\"mountain\",\"rock\",\"house\",\"cloud\",\"water\",\"sun\"],\"background\":\"field|nature|night\",\"duration\":4,\"direction\":\"right|left\"}]}. Buat 1 sampai 8 adegan sesuai urutan cerita. Pertahankan semua kejadian penting. Objek hanya yang disebut atau jelas diperlukan dalam cerita. Gunakan Bahasa Indonesia pada text. Pilih gerakan paling sesuai; jangan membuat gerakan yang tidak diminta. Durasi 3 sampai 7 detik. Jangan menambahkan karakter utama baru.";
+    const system = "Kamu adalah sutradara animasi 2D. Ubah cerita pengguna menjadi rencana adegan animasi. Balas HANYA JSON valid tanpa markdown dengan bentuk: {\"scenes\":[{\"text\":\"deskripsi adegan singkat\",\"action\":\"walk|run|jump|sit|look|wave|talk|crawl|swim|climb|dodge|fall|fly|idle\",\"objects\":[\"tree\",\"snake\",\"mountain\",\"rock\",\"house\",\"cloud\",\"water\",\"sun\"],\"background\":\"field|nature|night\",\"duration\":4,\"direction\":\"right|left\"}]}. Buat 1 sampai 8 adegan sesuai urutan cerita. Pertahankan semua kejadian penting. Objek hanya yang disebut atau jelas diperlukan dalam cerita. Gunakan Bahasa Indonesia pada text. Pilih gerakan paling sesuai; jangan membuat gerakan yang tidak diminta. Durasi 3 sampai 7 detik. Jangan menambahkan karakter utama baru.";
     const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
       messages: [
         { role: "system", content: system },
@@ -23,8 +23,8 @@ export async function onRequestPost({ request, env }) {
     const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
     if (start < 0 || end <= start) throw new Error("AI tidak mengembalikan rencana JSON yang valid.");
     const parsed = JSON.parse(raw.slice(start, end + 1));
-    const allowedActions = new Set(["walk","run","jump","sit","look","wave","talk","idle"]);
-    const allowedObjects = new Set(["tree","snake","mountain","rock","house","cloud","water","sun"]);
+    const allowedActions = new Set(["walk","run","jump","sit","look","wave","talk","crawl","swim","climb","dodge","fall","fly","idle"]);
+    const allowedObjects = new Set(["tree","snake","mountain","rock","house","cloud","water","sun","bird","flower","car","fence","bridge","tent"]);
     const scenes = (Array.isArray(parsed.scenes) ? parsed.scenes : []).slice(0,8).map(s => ({
       text: String(s.text || "Adegan").slice(0,180),
       action: allowedActions.has(s.action) ? s.action : "idle",
