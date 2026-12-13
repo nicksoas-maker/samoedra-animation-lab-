@@ -184,7 +184,7 @@ if(action==="agent-propose"||action==="agent-apply"){
   if(!env.AI)return json({error:"Workers AI belum terhubung."},503);
   const current=await fetch(api+"?ref=main",{headers});
   let oldContent="",sha=null;
-  if(current.ok){const file=await current.json();sha=file.sha;const binary=atob(file.content.replace(/\\s/g,""));const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));oldContent=new TextDecoder().decode(bytes)}
+  if(current.ok){const file=await current.json();sha=file.sha;const binary=atob(file.content.replace(/\s/g,""));const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));oldContent=new TextDecoder().decode(bytes)}
   else if(current.status!==404)return json({error:"Gagal membaca file GitHub (HTTP "+current.status+")."},502);
   const prompt="You are a senior software engineer modifying the existing Samoedra Animation Lab web app. Return ONLY the complete replacement file content, without markdown fences or explanation. Keep it mobile-first and compatible with static GitHub Pages. Preserve existing working features unless the user explicitly asks to change them. Do not add paid APIs, external secrets, tracking, or unsafe code. User request: "+task+"\n\nTarget file: "+path+"\n\nCURRENT FILE CONTENT:\n"+oldContent.slice(0,18000);
   const generated=await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast",{messages:[{role:"system",content:"You are an expert coding agent. Output the full file only. No markdown fences."},{role:"user",content:prompt}],max_tokens:12000,temperature:0.2});
