@@ -13,6 +13,20 @@ async function openai(env,prompt,temp=.7){
 }
 export default{async fetch(request,env){if(request.method==="OPTIONS")return new Response(null,{headers:cors});if(request.method!=="POST")return json({error:"Gunakan metode POST."},405);try{const input=await request.json(),action=input.action||"generate-story";
 
+if(action==="prepare-animation-prompt"){
+ const story=String(input.prompt||"").trim().slice(0,4000);
+ if(!story)return json({error:"Prompt cerita masih kosong."},400);
+ if(!env.AI)return json({error:"Workers AI belum terhubung."},503);
+ const system="You are a professional image-to-video animation director. Convert the user's Indonesian story into one concise, detailed English motion prompt for an image-to-video model. Preserve the supplied reference character identity, face, hairstyle, clothing and overall appearance. Describe visible continuous actions, facial expressions, body movement, environment motion, camera movement and temporal progression. Do not invent dialogue, subtitles, text, logos, extra main characters, or change the character's identity. The input image is the first frame and visual reference. Return ONLY the final prompt, no explanation, no markdown. Keep it under 180 words.";
+ const candidates=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"];
+ let answer="",model="",lastError;
+ for(const candidate of candidates){try{
+  const result=await env.AI.run(candidate,{messages:[{role:"system",content:system},{role:"user",content:story}],temperature:0.35,max_tokens:420});
+  answer=String(result?.response||result?.output_text||"").trim();if(answer){model=candidate;break}
+ }catch(error){lastError=error}}
+ if(!answer)throw lastError||Error("AI tidak menghasilkan prompt video.");
+ return json({ok:true,prompt:answer,model,provider:"Cloudflare Workers AI"});
+}
 if(action==="animation-plan"){
  const prompt=String(input.prompt||"").trim().slice(0,5000);
  if(!prompt)return json({error:"Prompt cerita masih kosong."},400);
