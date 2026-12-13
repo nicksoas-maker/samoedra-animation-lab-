@@ -27,6 +27,7 @@ jobs:
         run: |
           node --check studio.js
           node --check cloudflare-worker.js
+          node --check functions/api/animation-plan.js
           node --check wan-studio.js
           python -m py_compile wan-server/app.py
           python - <<'PY'
