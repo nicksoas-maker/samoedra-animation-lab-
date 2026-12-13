@@ -33,8 +33,8 @@ jobs:
           from pathlib import Path
           import re
           html = Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, re.I | re.S)
-          Path("/tmp/samoedra-inline.js").write_text("\\n;\\n".join(scripts), encoding="utf-8")
+          scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, re.I | re.S)
+          Path("/tmp/samoedra-inline.js").write_text("\n;\n".join(scripts), encoding="utf-8")
           PY
           node --check /tmp/samoedra-inline.js
       - name: Setup Pages
