@@ -24,7 +24,7 @@ textarea{min-height:76px;resize:vertical}.row{display:flex;gap:8px;flex-wrap:wra
 <label for="prompt">PROMPT CERITA / ADEGAN</label>
 <textarea id="prompt">Seorang stickman berjalan ke kanan, lalu melompat dan berhenti. Latar padang rumput.</textarea>
 <div class="row" style="margin-top:9px"><button class="primary" id="make">Buat animasi dari prompt</button><button id="add">Tambah adegan</button></div>
-<div class="muted" style="margin-top:8px">Kata yang dikenali: jalan, lari, lompat, bicara, diam/berhenti. Prompt sederhana diproses langsung di perangkat.</div>
+<div class="muted" style="margin-top:8px">Kata yang dikenali: jalan, lari, lompat, bicara, diam/berhenti. Tambahkan 'ke kiri/kanan' dan durasi seperti 'jalan 4 detik lalu lompat 2 detik'. Diproses langsung di perangkat.</div>
 </section>
 <section class="panel">
 <div class="stage"><canvas id="screen" width="960" height="540"></canvas></div>
@@ -32,6 +32,7 @@ textarea{min-height:76px;resize:vertical}.row{display:flex;gap:8px;flex-wrap:wra
 <div class="scene-list" id="scenes"></div>
 <div class="tools">
 <div><label>AKSI</label><select id="action"><option value="idle">Diam</option><option value="walk">Berjalan</option><option value="run">Berlari</option><option value="jump">Melompat</option><option value="talk">Berbicara</option></select></div>
+<div><label>ARAH GERAK</label><select id="direction"><option value="right">Ke kanan</option><option value="left">Ke kiri</option></select></div>
 <div><label>DURASI (DETIK)</label><input id="duration" type="number" min="1" max="20" value="3"></div>
 <div><label>LATAR</label><select id="background"><option value="field">Padang rumput</option><option value="night">Malam</option><option value="room">Ruangan</option><option value="plain">Polos</option></select></div>
 <div><label>KARAKTER</label><select id="character"><option value="stick">Stickman</option><option value="robot">Robot sederhana</option></select></div>
@@ -45,7 +46,7 @@ textarea{min-height:76px;resize:vertical}.row{display:flex;gap:8px;flex-wrap:wra
 (()=>{
 const canvas=document.getElementById('screen'),ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
-let scenes=[{action:'walk',duration:3,background:'field',character:'stick'},{action:'jump',duration:2,background:'field',character:'stick'},{action:'idle',duration:2,background:'field',character:'stick'}];
+let scenes=[{action:'walk',duration:3,background:'field',character:'stick',direction:'right'},{action:'jump',duration:2,background:'field',character:'stick',direction:'right'},{action:'idle',duration:2,background:'field',character:'stick',direction:'right'}];
 let current=0,playing=false,elapsed=0,last=0,raf=0,recording=false;
 const total=()=>scenes.reduce((s,x)=>s+x.duration,0);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -68,12 +69,13 @@ function drawCharacter(s,t){
  const stride=moving?Math.sin(phase):0;
  const bob=moving?Math.abs(Math.cos(phase*2))*5:0;
  const jump=s.action==='jump'?Math.sin(Math.PI*clamp(t/s.duration,0,1))*150:0;
- const x=moving?clamp(130+t*(s.action==='run'?185:105),130,820):480;
+ const dir=s.direction||'right';
+ const x=moving?clamp(dir==='left'?830-t*(s.action==='run'?185:105):130+t*(s.action==='run'?185:105),130,830):480;
  const y=414-jump-bob;
  const ink=s.character==='robot'?'#25344b':'#202a3c';
  const limb=(x1,y1,x2,y2,width=12)=>{ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()};
  const joint=(x,y,r=7)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()};
- ctx.save();ctx.translate(x,y);ctx.lineCap='round';ctx.lineJoin='round';
+ ctx.save();ctx.translate(x,y);if(dir==='left')ctx.scale(-1,1);ctx.lineCap='round';ctx.lineJoin='round';
  // Ground shadow changes size as the character jumps.
  ctx.save();ctx.globalAlpha=0.2*(1-jump/190);ctx.fillStyle='#111827';ctx.beginPath();ctx.ellipse(0,4,38-jump*.09,8-jump*.015,0,0,Math.PI*2);ctx.fill();ctx.restore();
  ctx.strokeStyle=ink;ctx.fillStyle=ink;
@@ -128,21 +130,32 @@ function render(t=elapsed){
  $('clock').textContent=fmt(t)+' / '+fmt(total());renderList();
 }
 function fmt(t){return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')}
-function renderList(){const el=$('scenes');el.innerHTML='';scenes.forEach((s,i)=>{const b=document.createElement('button');b.className='scene'+(i===current?' active':'');b.textContent=(i+1)+'. '+s.action+' · '+s.duration+'s';b.onclick=()=>{pause();elapsed=scenes.slice(0,i).reduce((a,x)=>a+x.duration,0);render()};el.appendChild(b)})}
+function renderList(){const el=$('scenes');el.innerHTML='';scenes.forEach((s,i)=>{const b=document.createElement('button');b.className='scene'+(i===current?' active':'');b.textContent=(i+1)+'. '+s.action+' '+(s.direction==='left'?'←':'→')+' · '+s.duration+'s';b.onclick=()=>{pause();elapsed=scenes.slice(0,i).reduce((a,x)=>a+x.duration,0);render()};el.appendChild(b)})}
 function pause(){playing=false;cancelAnimationFrame(raf);$('play').textContent='▶ Putar'}
 function tick(now){if(!playing)return;if(!last)last=now;elapsed+=(now-last)/1000;last=now;if(elapsed>=total()){elapsed=total();playing=false;$('play').textContent='▶ Putar'}render();if(playing)raf=requestAnimationFrame(tick)}
 function play(){if(elapsed>=total())elapsed=0;playing=true;last=0;$('play').textContent='Ⅱ Jeda';raf=requestAnimationFrame(tick)}
 function makePrompt(){
- const p=$('prompt').value.toLowerCase();const bg=p.includes('malam')?'night':p.includes('ruang')||p.includes('rumah')?'room':p.includes('polos')?'plain':'field';
- const character=p.includes('robot')?'robot':'stick';const actions=[];
- const words=[['walk',/jalan|berjalan|melangkah/],['run',/lari|berlari/],['jump',/lompat|melompat/],['talk',/bicara|berbicara|berkata/],['idle',/diam|berhenti|berdiri/]];
- words.forEach(([a,re])=>{const m=p.match(re);if(m)actions.push({a,pos:m.index})});actions.sort((a,b)=>a.pos-b.pos);
- if(!actions.length)actions.push({a:'idle',pos:0});
- scenes=actions.map(x=>({action:x.a,duration:3,background:bg,character}));current=0;elapsed=0;pause();render();$('status').textContent='Berhasil membuat '+scenes.length+' adegan dari kata aksi yang dikenali.';
+ const p=$('prompt').value.toLowerCase();
+ const bg=p.includes('malam')?'night':p.includes('ruang')||p.includes('rumah')?'room':p.includes('polos')?'plain':'field';
+ const character=p.includes('robot')?'robot':'stick';
+ const words=[['walk',/jalan|berjalan|melangkah/g],['run',/lari|berlari/g],['jump',/lompat|melompat/g],['talk',/bicara|berbicara|berkata/g],['idle',/diam|berhenti|berdiri/g]];
+ const actions=[];
+ words.forEach(([action,re])=>{for(const m of p.matchAll(re))actions.push({action,pos:m.index})});
+ actions.sort((a,b)=>a.pos-b.pos);
+ if(!actions.length)actions.push({action:'idle',pos:0});
+ scenes=actions.map((item,i)=>{
+   const end=actions[i+1]?.pos??p.length;
+   const segment=p.slice(item.pos,end);
+   const durationMatch=segment.match(/(\d+)\s*detik/);
+   const direction=/ke kiri|ke arah kiri|menuju kiri/.test(segment)?'left':'right';
+   return {action:item.action,duration:clamp(durationMatch?Number(durationMatch[1]):3,1,20),background:bg,character,direction};
+ });
+ current=0;elapsed=0;pause();render();
+ $('status').textContent='Terbaca '+scenes.length+' adegan. Arah kiri/kanan dan durasi per adegan dikenali dari prompt.';
 }
 $('make').onclick=makePrompt;
-$('add').onclick=()=>{scenes.push({action:'idle',duration:3,background:'field',character:'stick'});render()};
-$('apply').onclick=()=>{const s=scenes[current];s.action=$('action').value;s.duration=clamp(Number($('duration').value)||3,1,20);s.background=$('background').value;s.character=$('character').value;elapsed=scenes.slice(0,current).reduce((a,x)=>a+x.duration,0);render();$('status').textContent='Pengaturan adegan diperbarui.'};
+$('add').onclick=()=>{scenes.push({action:'idle',duration:3,background:'field',character:'stick',direction:'right'});render()};
+$('apply').onclick=()=>{const s=scenes[current];s.action=$('action').value;s.duration=clamp(Number($('duration').value)||3,1,20);s.background=$('background').value;s.character=$('character').value;s.direction=$('direction').value;elapsed=scenes.slice(0,current).reduce((a,x)=>a+x.duration,0);render();$('status').textContent='Pengaturan adegan diperbarui.'};
 $('play').onclick=()=>playing?pause():play();
 $('stop').onclick=()=>{pause();elapsed=0;render()};
 $('export').onclick=async()=>{
