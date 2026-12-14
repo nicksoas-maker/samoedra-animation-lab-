@@ -20,6 +20,28 @@ button{border:0;border-radius:13px;background:#91aaff;color:#0a1530;font-weight:
 button:disabled{opacity:.45}footer{display:flex;justify-content:space-between;gap:8px;color:#7789a5;font-size:11px;padding:0 4px}
 a{color:#a9c0ff}
 @media(max-width:520px){main{padding:10px}header{flex-wrap:wrap;row-gap:8px}header>div:nth-child(2){flex:1;min-width:0}#model{order:3;flex:1 1 calc(100% - 54px);width:calc(100% - 54px);max-width:none;margin-left:54px}#status{order:4;margin-left:0}.msg{max-width:92%}footer{font-size:10px}}
+/* Compact mobile layout */
+main{width:min(680px,100%);padding:7px;gap:5px}
+header{gap:8px;padding:4px 1px}
+.mark{width:34px;height:34px;border-radius:11px;font-size:17px}
+h1{font-size:16px}
+header p{font-size:11px;margin-top:1px}
+#status{font-size:10px}
+#feed{gap:8px;padding:7px 1px}
+.msg{max-width:88%;padding:9px 12px;border-radius:14px;font-size:13px;line-height:1.45}
+#feed .audio-result{padding:9px;gap:7px;border-radius:12px}
+form{gap:6px;padding:6px;border-radius:15px}
+textarea{min-height:40px;padding:8px;font-size:14px}
+button{min-width:58px;padding:0 12px;border-radius:11px;font-size:13px}
+footer{font-size:10px;padding:0 2px}
+@media(max-width:520px){
+ main{padding:7px;gap:4px}
+ header{flex-wrap:nowrap}
+ #model{display:none!important}
+ #status{margin-left:auto}
+ .msg{max-width:94%}
+ footer{font-size:9px}
+}
 </style></head>
 <body><main>
 <header><div class="mark">S</div><div><h1>SAMOEDRA AI</h1><p>Asisten AI pribadi</p></div><select id="model" aria-label="Model AI" hidden><option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">SAMOEDRA AI</option></select><span id="status">Siap</span></header>
