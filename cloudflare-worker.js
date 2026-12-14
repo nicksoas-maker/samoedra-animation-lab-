@@ -13,6 +13,25 @@ async function openai(env,prompt,temp=.7){
 }
 export default{async fetch(request,env){if(request.method==="OPTIONS")return new Response(null,{headers:cors});if(request.method!=="POST")return json({error:"Gunakan metode POST."},405);try{const input=await request.json(),action=input.action||"generate-story";
 
+if(action==="chat"){
+ const history=Array.isArray(input.messages)?input.messages.slice(-16):[];
+ const messages=history.filter(m=>m&&["user","assistant"].includes(m.role)&&typeof m.content==="string").map(m=>({role:m.role,content:m.content.slice(0,4000)}));
+ if(!messages.length||messages[messages.length-1].role!=="user")return json({error:"Kirim pesan terlebih dahulu."},400);
+ if(!env.AI)return json({error:"Workers AI belum aktif pada Cloudflare Worker."},503);
+ const system="Kamu adalah SAMOEDRA AI, asisten percakapan yang ramah, cerdas, jujur, dan praktis. Jawab dalam Bahasa Indonesia kecuali pengguna meminta bahasa lain. Pahami konteks percakapan sebelumnya. Jangan mengaku telah melakukan tindakan yang belum dilakukan. Jika tidak yakin, katakan terus terang. Berikan jawaban jelas dan tidak bertele-tele.";
+ let lastError="";
+ for(const model of ["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"]){
+  try{
+   const out=await env.AI.run(model,{messages:[{role:"system",content:system},...messages],temperature:0.65,max_tokens:1200});
+   const reply=String(out?.response||out?.output_text||"").trim();
+   if(reply)return json({ok:true,reply,provider:"Cloudflare Workers AI",model});
+   lastError=model+": respons kosong";
+  }catch(e){lastError=model+": "+String(e?.message||e)}
+ }
+ return json({error:"Semua model percakapan gagal merespons. "+lastError},502);
+}
+
+
 if(action==="prepare-animation-prompt"){
  const story=String(input.prompt||"").trim().slice(0,4000);
  if(!story)return json({error:"Prompt cerita masih kosong."},400);
