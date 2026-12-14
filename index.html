@@ -28,7 +28,7 @@ a{color:#a9c0ff}
 <section id="voice-panel" style="background:#131f31;border:1px solid #2a3b55;border-radius:16px;padding:12px;display:grid;gap:9px">
  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong style="font-size:14px">SAMOEDRA NATURAL VOICE</strong><span style="font-size:10px;color:#9eacc4">Target aksen Klaten</span></div>
  <textarea id="voice-text" rows="3" placeholder="Tempel naskah voice over Bahasa Indonesia..." style="width:100%;min-height:76px;resize:vertical;background:#0b1525;color:#eef3ff;border:1px solid #405675;border-radius:10px;padding:10px;font:inherit"></textarea>
- <input id="voice-id" type="text" autocomplete="off" placeholder="ElevenLabs Voice ID" aria-label="ElevenLabs Voice ID" style="width:100%;background:#0b1525;color:#eef3ff;border:1px solid #405675;border-radius:10px;padding:10px;font:inherit;font-size:13px">
+ <select id="voice-speaker" aria-label="Karakter suara" style="background:#18263a;color:#eef3ff;border:1px solid #405675;border-radius:10px;padding:10px;font:inherit"><option value="Kore">Perempuan · Kore</option><option value="Aoede">Perempuan · Aoede</option><option value="Leda">Perempuan · Leda</option><option value="Zephyr">Perempuan · Zephyr</option><option value="Puck">Laki-laki · Puck</option><option value="Charon">Laki-laki · Charon</option><option value="Fenrir">Laki-laki · Fenrir</option><option value="Orus">Laki-laki · Orus</option></select>
  <select id="voice-style" aria-label="Gaya pembawaan" style="background:#18263a;color:#eef3ff;border:1px solid #405675;border-radius:10px;padding:10px;font:inherit">
   <option value="Natural Indonesian speech with a subtle, authentic Klaten Central Javanese accent. Warm, relaxed, lightly medok but not exaggerated. Conversational pacing, varied intonation, natural pauses and clear pronunciation.">Natural logat Klaten</option>
   <option value="Speak Indonesian with a subtle authentic Klaten accent, calm, deep, restrained and suspenseful, with deliberate pauses.">Misteri / mencekam</option>
@@ -36,7 +36,7 @@ a{color:#a9c0ff}
   <option value="Speak Indonesian with a subtle authentic Klaten accent, confident documentary narrator, clear emphasis and measured pacing.">Dokumenter</option>
  </select>
  <button id="voice-generate" type="button" style="min-height:42px">Buat Voice Over</button>
- <p id="voice-status" role="status" style="margin:0;color:#9eacc4;font-size:12px">Mesin suara memerlukan ElevenLabs API Key di Worker dan Voice ID. Aksen Klaten adalah target arahan suara, bukan jaminan dialek sempurna.</p>
+ <p id="voice-status" role="status" style="margin:0;color:#9eacc4;font-size:12px">Menggunakan Google Gemini TTS. Perlu secret GEMINI_API_KEY di Cloudflare Worker. Kuota dan biaya mengikuti akun Google AI Studio. Logat Klaten adalah arahan, bukan jaminan dialek sempurna.</p>
  <audio id="voice-player" controls style="display:none;width:100%"></audio>
  <a id="voice-download" download="samoedra-natural-voice.mp3" style="display:none">Unduh audio MP3</a>
 </section>\n<form id="form"><textarea id="prompt" rows="1" placeholder="Tulis pesan..." aria-label="Pesan"></textarea><button id="send" type="submit">Kirim</button></form>
@@ -58,18 +58,17 @@ form.addEventListener("submit",async e=>{e.preventDefault();const text=promptBox
  render();send.disabled=false;promptBox.focus();
 });
 
-const voiceBtn=document.querySelector("#voice-generate"),voiceText=document.querySelector("#voice-text"),voiceId=document.querySelector("#voice-id"),voiceStyle=document.querySelector("#voice-style"),voiceStatus=document.querySelector("#voice-status"),voicePlayer=document.querySelector("#voice-player"),voiceDownload=document.querySelector("#voice-download");
+const voiceBtn=document.querySelector("#voice-generate"),voiceText=document.querySelector("#voice-text"),voiceSpeaker=document.querySelector("#voice-speaker"),voiceStyle=document.querySelector("#voice-style"),voiceStatus=document.querySelector("#voice-status"),voicePlayer=document.querySelector("#voice-player"),voiceDownload=document.querySelector("#voice-download");
 voiceBtn.addEventListener("click",async()=>{
- const text=voiceText.value.trim(),id=voiceId.value.trim();
+ const text=voiceText.value.trim();
  if(!text){voiceStatus.textContent="Masukkan naskah voice-over terlebih dahulu.";return}
- if(!id){voiceStatus.textContent="Masukkan ElevenLabs Voice ID. API Key disimpan aman sebagai Worker Secret, bukan di aplikasi.";return}
- voiceBtn.disabled=true;voiceStatus.textContent="Sedang membuat audio…";voicePlayer.style.display="none";voiceDownload.style.display="none";
+ voiceBtn.disabled=true;voiceStatus.textContent="Gemini sedang membuat audio…";voicePlayer.style.display="none";voiceDownload.style.display="none";
  try{
-  const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"generate-elevenlabs-voice",text,voice_id:id,style:voiceStyle.value,model_id:"eleven_multilingual_v2"})});
+  const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"generate-gemini-voice",text,voice_name:voiceSpeaker.value,style:voiceStyle.value})});
   const data=await response.json();if(!response.ok||data.error)throw new Error(data.error||"Gagal membuat audio.");
   const raw=atob(data.audio_base64),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-  const blob=new Blob([bytes],{type:data.mime_type||"audio/mpeg"}),url=URL.createObjectURL(blob);
-  voicePlayer.src=url;voicePlayer.style.display="block";voiceDownload.href=url;voiceDownload.style.display="inline";voiceStatus.textContent="Audio siap · "+(data.provider||"TTS")+" · "+(data.model_id||"");
+  const blob=new Blob([bytes],{type:data.mime_type||"audio/wav"}),url=URL.createObjectURL(blob);
+  voicePlayer.src=url;voicePlayer.style.display="block";voiceDownload.href=url;voiceDownload.download="samoedra-gemini-voice.wav";voiceDownload.style.display="inline";voiceStatus.textContent="Audio siap · "+(data.provider||"Google Gemini TTS")+" · "+(data.model||"");
  }catch(error){voiceStatus.textContent="Belum berhasil: "+error.message}
  finally{voiceBtn.disabled=false}
 });
