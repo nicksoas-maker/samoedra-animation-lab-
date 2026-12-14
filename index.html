@@ -48,6 +48,11 @@ footer{font-size:10px;padding:0 2px}
  .msg{max-width:94%}
  footer{font-size:9px}
 }
+
+.quick-tools{display:flex;gap:7px;padding:0 2px}
+.tool-chip{min-height:30px;padding:0 11px;border:1px solid #405675;border-radius:999px;background:#18263a;color:#dce7ff;font-size:11px;font-weight:650}
+.tool-chip:active{background:#294b7b}
+
 </style></head>
 <body><main>
 <header><div class="mark">S</div><div><h1>SAMOEDRA AI</h1><p>Asisten AI pribadi</p></div><select id="model" aria-label="Model AI" hidden><option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">SAMOEDRA AI</option></select><span id="status">Siap</span></header>
@@ -68,6 +73,7 @@ footer{font-size:10px;padding:0 2px}
  <audio id="voice-player" controls style="display:none;width:100%"></audio>
  <a id="voice-download" download="samoedra-natural-voice.mp3" style="display:none">Unduh audio MP3</a>
 </div></details>
+<div class="quick-tools"><button type="button" id="animation-shortcut" class="tool-chip">✦ Animasi 2D</button></div>
 <form id="form"><textarea id="prompt" rows="1" placeholder="Ketik perintah untuk SAMOEDRA..." aria-label="Pesan"></textarea><button id="send" type="submit">Kirim</button></form>
 <footer><span>Perintah otomatis • Voice Over tersedia</span><a href="#" id="clear">Hapus chat</a></footer>
 </main>
@@ -162,6 +168,12 @@ async function generateVoice(){
 }
 voiceBtn.addEventListener("click",async()=>{try{await generateVoice()}catch(error){voiceStatus.textContent="Belum berhasil: "+error.message}});
 
+document.querySelector("#animation-shortcut").addEventListener("click",()=>{
+ promptBox.value="Buat animasi 2D dari cerita berikut:\n";
+ promptBox.focus();
+ promptBox.setSelectionRange(promptBox.value.length,promptBox.value.length);
+ statusEl.textContent="Mode Animasi 2D dipilih";
+});
 promptBox.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
 document.querySelector("#clear").addEventListener("click",e=>{e.preventDefault();messages=[];save();render();statusEl.textContent="Chat dihapus"});
 </script></body></html>
