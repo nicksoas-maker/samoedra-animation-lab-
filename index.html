@@ -19,6 +19,12 @@ textarea{flex:1;resize:none;max-height:140px;min-height:46px;border:0;outline:0;
 button{border:0;border-radius:13px;background:#91aaff;color:#0a1530;font-weight:750;padding:0 18px;min-width:72px}
 button:disabled{opacity:.45}footer{display:flex;justify-content:space-between;gap:8px;color:#7789a5;font-size:11px;padding:0 4px}
 a{color:#a9c0ff}
+
+.animation-result{align-self:stretch;max-width:100%;background:#131f31;border:1px solid #344966;border-radius:14px;padding:10px;display:grid;gap:7px}
+.animation-result canvas{display:block;width:100%;height:auto;aspect-ratio:640/300;border-radius:10px;background:#17243a}
+.animation-caption,.animation-scene{margin:0;color:#aebbd0;font-size:11px;line-height:1.4}
+.animation-scene{color:#e4ebf8;font-size:12px}
+
 @media(max-width:520px){main{padding:10px}header{flex-wrap:wrap;row-gap:8px}header>div:nth-child(2){flex:1;min-width:0}#model{order:3;flex:1 1 calc(100% - 54px);width:calc(100% - 54px);max-width:none;margin-left:54px}#status{order:4;margin-left:0}.msg{max-width:92%}footer{font-size:10px}}
 /* Compact mobile layout */
 main{width:min(680px,100%);padding:7px;gap:5px}
@@ -69,9 +75,58 @@ footer{font-size:10px;padding:0 2px}
 const API="https://samoedra-animation-lab.nicksoas.workers.dev";
 const feed=document.querySelector("#feed"),form=document.querySelector("#form"),promptBox=document.querySelector("#prompt"),send=document.querySelector("#send"),statusEl=document.querySelector("#status"),modelSelect=document.querySelector("#model");
 const MODEL_KEY="samoedra_chat_model";const savedModel=localStorage.getItem(MODEL_KEY);if(savedModel&&[...modelSelect.options].some(o=>o.value===savedModel))modelSelect.value=savedModel;modelSelect.addEventListener("change",()=>{localStorage.setItem(MODEL_KEY,modelSelect.value);statusEl.textContent="Model diganti";});
-let latestVoiceUrl=null;let messages=[];try{messages=JSON.parse(localStorage.getItem("samoedra_chat_history")||"[]");if(!Array.isArray(messages))messages=[]}catch{messages=[]}
-function render(){feed.innerHTML="";if(!messages.length){feed.innerHTML='<div class="welcome"><strong>Halo, saya SAMOEDRA.</strong>Tanyakan apa saja. Percakapan ini menggunakan AI tanpa kredit OpenAI.</div>';return}
- for(const m of messages){const el=document.createElement("div");el.className="msg "+(m.role==="user"?"user":"assistant");el.textContent=m.content;feed.appendChild(el)}if(latestVoiceUrl){const card=document.createElement("div");card.className="audio-result";const label=document.createElement("strong");label.textContent="Voice Over siap diputar";const audio=document.createElement("audio");audio.controls=true;audio.src=latestVoiceUrl;const link=document.createElement("a");link.href=latestVoiceUrl;link.download="samoedra-voice-over.wav";link.textContent="Unduh audio";card.append(label,audio,link);feed.appendChild(card)}feed.scrollTop=feed.scrollHeight}
+let latestVoiceUrl=null;let latestAnimation=null;let animationFrame=null;let messages=[];try{messages=JSON.parse(localStorage.getItem("samoedra_chat_history")||"[]");if(!Array.isArray(messages))messages=[]}catch{messages=[]}
+function render(){
+ if(animationFrame)cancelAnimationFrame(animationFrame);
+ feed.innerHTML="";
+ if(!messages.length&&!latestAnimation){feed.innerHTML='<div class="welcome"><strong>Halo, saya SAMOEDRA.</strong>Tanyakan apa saja. Percakapan ini menggunakan AI tanpa kredit OpenAI.</div>';return}
+ for(const m of messages){const el=document.createElement("div");el.className="msg "+(m.role==="user"?"user":"assistant");el.textContent=m.content;feed.appendChild(el)}
+ if(latestVoiceUrl){const card=document.createElement("div");card.className="audio-result";const label=document.createElement("strong");label.textContent="Voice Over siap diputar";const audio=document.createElement("audio");audio.controls=true;audio.src=latestVoiceUrl;const link=document.createElement("a");link.href=latestVoiceUrl;link.download="samoedra-voice-over.wav";link.textContent="Unduh audio";card.append(label,audio,link);feed.appendChild(card)}
+ if(latestAnimation){
+  const card=document.createElement("div");card.className="animation-result";
+  const heading=document.createElement("strong");heading.textContent="Pratinjau Animasi 2D";
+  const canvas=document.createElement("canvas");canvas.width=640;canvas.height=300;canvas.setAttribute("aria-label","Pratinjau animasi 2D bergerak");
+  const caption=document.createElement("p");caption.className="animation-caption";caption.textContent=latestAnimation.scenes.length+" adegan · pratinjau gerak otomatis";
+  const sceneText=document.createElement("p");sceneText.className="animation-scene";
+  card.append(heading,canvas,caption,sceneText);feed.appendChild(card);startAnimationPreview(canvas,latestAnimation.scenes,sceneText);
+ }
+ feed.scrollTop=feed.scrollHeight;
+}
+function startAnimationPreview(canvas,scenes,caption){
+ const ctx=canvas.getContext("2d"),total=scenes.reduce((n,s)=>n+(s.duration||4),0);
+ const began=performance.now();
+ function frame(now){
+  const elapsed=((now-began)/1000)%total;let cursor=0,index=0;
+  for(let i=0;i<scenes.length;i++){if(elapsed<cursor+scenes[i].duration){index=i;break}cursor+=scenes[i].duration}
+  const s=scenes[index],local=elapsed-cursor,t=local/(s.duration||4),w=canvas.width,h=canvas.height;
+  const night=s.background==="night",nature=s.background==="nature";
+  const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,night?"#101a38":nature?"#8bc8dc":"#75bce8");sky.addColorStop(1,night?"#34415d":"#e0edc9");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+  ctx.fillStyle=night?"#f5e7ae":"#ffe49a";ctx.beginPath();ctx.arc(night?520:540,65,night?22:30,0,Math.PI*2);ctx.fill();
+  if(night){ctx.fillStyle="#fff";for(let i=0;i<24;i++){ctx.globalAlpha=.35+(i%3)*.2;ctx.fillRect((i*83)%w,(i*47)%135,3,3)}ctx.globalAlpha=1}
+  ctx.fillStyle=night?"#263c42":nature?"#5b9b67":"#8bbd73";ctx.beginPath();ctx.moveTo(0,220);ctx.quadraticCurveTo(150,145,300,220);ctx.quadraticCurveTo(470,145,640,210);ctx.lineTo(640,300);ctx.lineTo(0,300);ctx.fill();
+  ctx.fillStyle=night?"#304c3d":"#6eaa58";ctx.fillRect(0,245,w,55);
+  const has=(name)=>s.objects?.includes(name);
+  if(has("tree")||nature){for(let x of [90,565]){ctx.fillStyle="#694b35";ctx.fillRect(x-8,185,16,65);ctx.fillStyle="#347b4b";ctx.beginPath();ctx.arc(x,170,35,0,Math.PI*2);ctx.fill()}}
+  if(has("house")){ctx.fillStyle="#d6b58b";ctx.fillRect(440,190,95,65);ctx.fillStyle="#7c5142";ctx.beginPath();ctx.moveTo(425,192);ctx.lineTo(488,145);ctx.lineTo(550,192);ctx.fill()}
+  if(has("water")){ctx.fillStyle="#65b6d3";ctx.fillRect(0,265,w,35)}
+  if(has("flower")){for(let x=140;x<550;x+=65){ctx.strokeStyle="#347b43";ctx.beginPath();ctx.moveTo(x,270);ctx.lineTo(x,245);ctx.stroke();ctx.fillStyle="#f3b6d0";ctx.beginPath();ctx.arc(x,242,6,0,Math.PI*2);ctx.fill()}}
+  const dir=s.direction===-1?-1:1,move=(s.action==="walk"||s.action==="run"||s.action==="crawl")?Math.sin(t*Math.PI*2)*(s.action==="run"?38:24):0;
+  const jump=s.action==="jump"||s.action==="fly"?Math.abs(Math.sin(t*Math.PI))*65:s.action==="fall"?t*55:0;
+  const x=320+dir*move,y=230-jump+(s.action==="sit"?12:0);
+  ctx.save();ctx.translate(x,y);ctx.scale(dir,1);
+  ctx.strokeStyle="#233044";ctx.lineWidth=9;ctx.lineCap="round";
+  const swing=Math.sin(t*Math.PI*4)*14;
+  ctx.beginPath();ctx.moveTo(-8,-35);ctx.lineTo(-13+swing*.35,-8);ctx.lineTo(-17+swing,-0);ctx.moveTo(8,-35);ctx.lineTo(13-swing*.35,-8);ctx.lineTo(17-swing,0);ctx.stroke();
+  ctx.fillStyle="#3976bd";ctx.beginPath();ctx.roundRect(-17,-78,34,47,9);ctx.fill();
+  ctx.strokeStyle="#e7b98d";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-15,-69);ctx.lineTo(-27+(s.action==="wave"?Math.sin(t*8)*3:0),-45);ctx.moveTo(15,-69);ctx.lineTo(s.action==="wave"?29:26,-48);ctx.stroke();
+  ctx.fillStyle="#e7b98d";ctx.beginPath();ctx.arc(0,-91,16,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#392d2a";ctx.beginPath();ctx.arc(0,-98,16,Math.PI,Math.PI*2);ctx.fill();
+  ctx.restore();
+  caption.textContent="Adegan "+(index+1)+"/"+scenes.length+": "+s.text;
+  animationFrame=requestAnimationFrame(frame);
+ }
+ animationFrame=requestAnimationFrame(frame);
+}
 function save(){try{localStorage.setItem("samoedra_chat_history",JSON.stringify(messages.slice(-40)))}catch{statusEl.textContent="Riwayat tidak dapat disimpan"}}
 render();
 form.addEventListener("submit",async e=>{e.preventDefault();const text=promptBox.value.trim();if(!text||send.disabled)return;
@@ -80,7 +135,10 @@ form.addEventListener("submit",async e=>{e.preventDefault();const text=promptBox
  try{
   const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"app-agent",model:modelSelect.value,message:text})});
   const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"AI Agent gagal menjalankan perintah.");
-  if(data.action==="generate_voice"){
+  if(data.action==="generate_animation"){
+   latestAnimation={scenes:Array.isArray(data.scenes)?data.scenes:[]};
+   messages.push({role:"assistant",content:"Rencana animasi 2D berhasil dibuat. Pratinjau gerak ditampilkan di bawah."});
+  }else if(data.action==="generate_voice"){
    voiceText.value=data.text||"";voiceSpeaker.value=data.voice_name||"Kore";voiceStyle.selectedIndex=/suspenseful|mysterious/i.test(data.style||"")?1:/friendly|conversational/i.test(data.style||"")?2:/documentary/i.test(data.style||"")?3:0;
    const result=await generateVoice();messages.push({role:"assistant",content:result});
   }else{messages.push({role:"assistant",content:data.reply||"Saya siap membantu."});}
