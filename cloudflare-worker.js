@@ -33,7 +33,7 @@ if(action==="app-agent"){
  if(animationIntent){
   if(!env.AI)return json({error:"Workers AI belum aktif pada Cloudflare Worker."},503);
   const system="Kamu sutradara animasi 2D. Ubah cerita pengguna menjadi JSON saja dengan bentuk {scenes:[{text,action,objects,background,duration,direction}]}. Buat 1-6 adegan runtut. action salah satu walk,run,jump,sit,look,wave,talk,crawl,swim,climb,dodge,fall,fly,idle. objects hanya tree,snake,mountain,rock,house,cloud,water,sun,bird,flower,car,fence,bridge,tent. background field,nature,night. direction right atau left. text berupa deskripsi adegan singkat dalam Bahasa Indonesia. duration 3-7 detik. Jangan tambahkan tulisan atau dialog di visual.";
-  const candidates=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"];
+  const candidates=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast"];
   let raw="",model="",lastError="";
   for(const candidate of candidates){try{const out=await env.AI.run(candidate,{messages:[{role:"system",content:system},{role:"user",content:message}],temperature:0.25,max_tokens:1600});raw=String(out?.response||out?.output_text||"").trim();if(raw){model=candidate;break}}catch(e){lastError=String(e?.message||e)}}
   if(!raw)return json({error:"AI belum bisa menyusun adegan animasi. "+lastError},502);
@@ -48,7 +48,7 @@ if(action==="app-agent"){
   return json({ok:true,action:"generate_animation",scenes,provider:"SAMOEDRA AI Core",model});
  }
  if(!env.AI)return json({error:"Workers AI belum aktif pada Cloudflare Worker."},503);
- const models=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"];
+ const models=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast"];
  const system='Kamu adalah SAMOEDRA AI CORE, pengendali fitur aplikasi. Balas JSON valid: {"action":"chat","reply":"jawaban singkat"}. Untuk perintah selain Voice Over, jawab singkat dan jangan mengaku menjalankan fitur yang belum tersedia.';
  let last="";
  for(const model of models){try{
@@ -64,7 +64,7 @@ if(action==="chat"){
  if(!messages.length||messages[messages.length-1].role!=="user")return json({error:"Kirim pesan terlebih dahulu."},400);
  if(!env.AI)return json({error:"Workers AI belum aktif pada Cloudflare Worker."},503);
  const system="Kamu adalah SAMOEDRA AI, asisten percakapan yang ramah, cerdas, jujur, dan praktis. Jawab dalam Bahasa Indonesia kecuali pengguna meminta bahasa lain. Pahami konteks percakapan sebelumnya. Jangan mengaku telah melakukan tindakan yang belum dilakukan. Jika tidak yakin, katakan terus terang. Berikan jawaban jelas dan tidak bertele-tele.";
- const available=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"];
+ const available=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast"];
  const requested=String(input.model||"");
  const selected=available.includes(requested)?requested:available[0];
  const modelOrder=[selected,...available.filter(model=>model!==selected)];
@@ -86,7 +86,7 @@ if(action==="prepare-animation-prompt"){
  if(!story)return json({error:"Prompt cerita masih kosong."},400);
  if(!env.AI)return json({error:"Workers AI belum terhubung."},503);
  const system="You are a professional image-to-video animation director. Convert the user's Indonesian story into one concise, detailed English motion prompt for an image-to-video model. Preserve the supplied reference character identity, face, hairstyle, clothing and overall appearance. Describe visible continuous actions, facial expressions, body movement, environment motion, camera movement and temporal progression. Do not invent dialogue, subtitles, text, logos, extra main characters, or change the character's identity. The input image is the first frame and visual reference. Return ONLY the final prompt, no explanation, no markdown. Keep it under 180 words.";
- const candidates=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"];
+ const candidates=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast"];
  let answer="",model="",lastError;
  for(const candidate of candidates){try{
   const result=await env.AI.run(candidate,{messages:[{role:"system",content:system},{role:"user",content:story}],temperature:0.35,max_tokens:420});
@@ -101,7 +101,7 @@ if(action==="animation-plan"){
  if(!env.AI)return json({error:"Workers AI belum terhubung. Tambahkan binding AI pada Cloudflare Worker."},503);
  const system="Kamu sutradara animasi 2D. Ubah cerita menjadi JSON saja: {scenes:[{text,action,objects,background,duration,direction}]}. action harus salah satu walk,run,jump,sit,look,wave,talk,crawl,swim,climb,dodge,fall,fly,idle. objects hanya tree,snake,mountain,rock,house,cloud,water,sun,bird,flower,car,fence,bridge,tent. background field,nature,night. direction right atau left. Buat 1-8 adegan berurutan, jangan menghilangkan kejadian penting, jangan menambah tokoh utama, gunakan Bahasa Indonesia, durasi 3-7 detik.";
  let result,model;
- const candidates=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"];
+ const candidates=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast"];
  let lastError;
  for(const candidate of candidates){try{result=await env.AI.run(candidate,{messages:[{role:"system",content:system},{role:"user",content:prompt}],temperature:0.25,max_tokens:1600});model=candidate;break}catch(error){lastError=error}}
  if(!result)throw lastError||Error("Model Workers AI tidak tersedia.");
@@ -115,7 +115,7 @@ if(action==="animation-plan"){
  if(!scenes.length)throw Error("AI belum menghasilkan adegan.");
  return json({ok:true,provider:"Cloudflare Workers AI",model,scenes});
 }
-if(action==="health-check"){const services={workers_ai:{configured:Boolean(env.AI),provider:"Cloudflare Workers AI",models:["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"]},openai:{configured:Boolean(env.OPENAI_API_KEY),model:env.OPENAI_TEXT_MODEL||"gpt-4o-mini",purpose:"optional image and voice features"},gemini_tts:{configured:Boolean(env.GEMINI_API_KEY),provider:"Google Gemini TTS",model:env.GEMINI_TTS_MODEL||"gemini-2.5-flash-preview-tts"},elevenlabs:{configured:Boolean(env.ELEVENLABS_API_KEY)},javanese_tts:{configured:Boolean(env.JAVANESE_TTS_URL),provider:"self-hosted open-source endpoint"},image:{configured:Boolean(env.OPENAI_API_KEY),model:env.OPENAI_IMAGE_MODEL||"gpt-image-1"}};return json({ok:services.workers_ai.configured,provider:"Cloudflare Workers AI",services},services.workers_ai.configured?200:503)}
+if(action==="health-check"){const services={workers_ai:{configured:Boolean(env.AI),provider:"Cloudflare Workers AI",models:["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast"]},openai:{configured:Boolean(env.OPENAI_API_KEY),model:env.OPENAI_TEXT_MODEL||"gpt-4o-mini",purpose:"optional image and voice features"},gemini_tts:{configured:Boolean(env.GEMINI_API_KEY),provider:"Google Gemini TTS",model:env.GEMINI_TTS_MODEL||"gemini-2.5-flash-preview-tts"},elevenlabs:{configured:Boolean(env.ELEVENLABS_API_KEY)},javanese_tts:{configured:Boolean(env.JAVANESE_TTS_URL),provider:"self-hosted open-source endpoint"},image:{configured:Boolean(env.OPENAI_API_KEY),model:env.OPENAI_IMAGE_MODEL||"gpt-image-1"}};return json({ok:services.workers_ai.configured,provider:"Cloudflare Workers AI",services},services.workers_ai.configured?200:503)}
 if(action==="generate-javanese-voice"){
  const text=String(input.text||"").trim();
  if(!text)return json({error:"Naskah voice-over kosong."},400);
@@ -264,7 +264,7 @@ if(action==="generate-storyboard"){const requested=Number(input.duration)||0;con
  const system="You are a short-film writer. Return only one valid JSON object with title, logline, script, and scenes. Each scene has title, description, visual_prompt, duration_seconds.";
  if(!env.AI)return json({error:"Workers AI belum terhubung."},503);
  let d=null,model="",last="";
- for(const m of ["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"]){try{
+ for(const m of ["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast"]){try{
   const r=await env.AI.run(m,{messages:[{role:"system",content:system},{role:"user",content:prompt}],temperature:.6,max_tokens:3000,response_format:{type:"json_object"}});
   const raw=String(r?.response||r?.output_text||"").trim();d=JSON.parse(raw);model=m;if(d&&Array.isArray(d.scenes)&&d.scenes.length)break;d=null;
  }catch(e){last=String(e?.message||e)}}
@@ -276,7 +276,7 @@ if(action==="generate-fact"){
  const system="You are an accuracy-first documentary writer. Return only one valid JSON object with title, hook, script, fact_check_note, sources and scenes. Each source has name and url. Each scene has title, description, visual_prompt, duration_seconds. Do not fabricate facts or references.";
  if(!env.AI)return json({error:"Workers AI belum terhubung."},503);
  let d=null,model="",last="";
- for(const m of ["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"]){try{
+ for(const m of ["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast"]){try{
   const r=await env.AI.run(m,{messages:[{role:"system",content:system},{role:"user",content:prompt}],temperature:.2,max_tokens:2600,response_format:{type:"json_object"}});
   const raw=String(r?.response||r?.output_text||"").trim();d=JSON.parse(raw);model=m;if(d&&Array.isArray(d.scenes)&&d.scenes.length)break;d=null;
  }catch(e){last=String(e?.message||e)}}
@@ -333,7 +333,7 @@ if(action==="agent-run"){
  }
  for(let n=0;n<5;n++){
   let raw="",call=null,lastModelError="",selectedModel="";
-  const agentModels=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"];
+  const agentModels=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast"];
   for(let attempt=0;attempt<agentModels.length&&!call;attempt++){
    const candidate=agentModels[attempt];
    try{
