@@ -313,8 +313,21 @@ if(action==="agent-run"){
   let raw=String(value||"").trim().replace(/^\uFEFF/,"");
   raw=raw.replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"").trim();
   const candidates=[raw];
-  const first=raw.indexOf("{"),last=raw.lastIndexOf("}");
-  if(first>=0&&last>first)candidates.push(raw.slice(first,last+1));
+  // Ambil objek JSON pertama secara seimbang, bukan menggabungkan teks setelah JSON.
+  let start=-1,depth=0,inString=false,escaped=false;
+  for(let i=0;i<raw.length;i++){
+   const ch=raw[i];
+   if(start<0){if(ch==="{"){start=i;depth=1}continue}
+   if(inString){
+    if(escaped)escaped=false;
+    else if(ch.charCodeAt(0)===92)escaped=true;
+    else if(ch==='"')inString=false;
+    continue;
+   }
+   if(ch==='"'){inString=true;continue}
+   if(ch==="{")depth++;
+   else if(ch==="}"){depth--;if(depth===0){candidates.push(raw.slice(start,i+1));break}}
+  }
   for(const candidate of candidates){
    try{
     const parsed=JSON.parse(candidate);
