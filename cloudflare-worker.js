@@ -19,16 +19,20 @@ if(action==="chat"){
  if(!messages.length||messages[messages.length-1].role!=="user")return json({error:"Kirim pesan terlebih dahulu."},400);
  if(!env.AI)return json({error:"Workers AI belum aktif pada Cloudflare Worker."},503);
  const system="Kamu adalah SAMOEDRA AI, asisten percakapan yang ramah, cerdas, jujur, dan praktis. Jawab dalam Bahasa Indonesia kecuali pengguna meminta bahasa lain. Pahami konteks percakapan sebelumnya. Jangan mengaku telah melakukan tindakan yang belum dilakukan. Jika tidak yakin, katakan terus terang. Berikan jawaban jelas dan tidak bertele-tele.";
+ const available=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"];
+ const requested=String(input.model||"");
+ const selected=available.includes(requested)?requested:available[0];
+ const modelOrder=[selected,...available.filter(model=>model!==selected)];
  let lastError="";
- for(const model of ["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"]){
+ for(const model of modelOrder){
   try{
    const out=await env.AI.run(model,{messages:[{role:"system",content:system},...messages],temperature:0.65,max_tokens:1200});
    const reply=String(out?.response||out?.output_text||"").trim();
-   if(reply)return json({ok:true,reply,provider:"Cloudflare Workers AI",model});
+   if(reply)return json({ok:true,reply,provider:"Cloudflare Workers AI",model,model_name:model==="@cf/meta/llama-3.3-70b-instruct-fp8-fast"?"Llama 3.3 · 70B":model==="@cf/meta/llama-3.1-8b-instruct-fast"?"Llama 3.1 · 8B":"Qwen 2.5 · 7B"});
    lastError=model+": respons kosong";
   }catch(e){lastError=model+": "+String(e?.message||e)}
  }
- return json({error:"Semua model percakapan gagal merespons. "+lastError},502);
+ return json({error:"Model pilihan dan model cadangan gagal merespons. "+lastError},502);
 }
 
 
