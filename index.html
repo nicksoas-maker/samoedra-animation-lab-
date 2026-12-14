@@ -25,7 +25,7 @@ a{color:#a9c0ff}
 <header><div class="mark">S</div><div><h1>SAMOEDRA AI</h1><p>Asisten percakapan • Cloudflare Workers AI</p></div><select id="model" aria-label="Pilih model AI"><option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">Llama 3.3 · 70B</option><option value="@cf/meta/llama-3.1-8b-instruct-fast">Llama 3.1 · 8B</option><option value="@cf/qwen/qwen2.5-7b-instruct">Qwen 2.5 · 7B</option></select><span id="status">Siap</span></header>
 <section id="feed" aria-live="polite"><div class="welcome" id="welcome"><strong>Halo, saya SAMOEDRA.</strong>Tanyakan apa saja. Percakapan ini menggunakan AI tanpa kredit OpenAI.</div></section>
 
-<section id="voice-panel" style="background:#131f31;border:1px solid #2a3b55;border-radius:16px;padding:9px;display:grid;gap:6px">
+<details id="voice-panel" style="background:#131f31;border:1px solid #2a3b55;border-radius:12px;padding:9px"><summary style="cursor:pointer;font-size:12px;color:#aebbd0">Pengaturan Voice Over manual (opsional)</summary><div style="display:grid;gap:7px;padding-top:8px">
  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong style="font-size:14px">SAMOEDRA NATURAL VOICE</strong><span style="font-size:10px;color:#9eacc4">Target aksen Klaten</span></div>
  <textarea id="voice-text" rows="2" placeholder="Naskah voice over..." style="width:100%;min-height:76px;resize:vertical;background:#0b1525;color:#eef3ff;border:1px solid #405675;border-radius:10px;padding:10px;font:inherit"></textarea>
  <select id="voice-speaker" aria-label="Karakter suara" style="background:#18263a;color:#eef3ff;border:1px solid #405675;border-radius:10px;padding:10px;font:inherit"><option value="Kore">Perempuan · Kore</option><option value="Aoede">Perempuan · Aoede</option><option value="Leda">Perempuan · Leda</option><option value="Zephyr">Perempuan · Zephyr</option><option value="Puck">Laki-laki · Puck</option><option value="Charon">Laki-laki · Charon</option><option value="Fenrir">Laki-laki · Fenrir</option><option value="Orus">Laki-laki · Orus</option></select>
@@ -39,7 +39,8 @@ a{color:#a9c0ff}
  <p id="voice-status" role="status" style="margin:0;color:#9eacc4;font-size:12px">Menggunakan Google Gemini TTS. Perlu secret GEMINI_API_KEY di Cloudflare Worker. Kuota dan biaya mengikuti akun Google AI Studio. Logat Klaten adalah arahan, bukan jaminan dialek sempurna.</p>
  <audio id="voice-player" controls style="display:none;width:100%"></audio>
  <a id="voice-download" download="samoedra-natural-voice.mp3" style="display:none">Unduh audio MP3</a>
-</section>\n<form id="form"><textarea id="prompt" rows="1" placeholder="Tulis pesan..." aria-label="Pesan"></textarea><button id="send" type="submit">Kirim</button></form>
+</div></details>
+<form id="form"><textarea id="prompt" rows="1" placeholder="Tulis pesan..." aria-label="Pesan"></textarea><button id="send" type="submit">Kirim</button></form>
 <footer><span>Riwayat percakapan tersimpan di perangkat ini.</span><a href="#" id="clear">Hapus chat</a></footer>
 </main>
 <script>
@@ -58,7 +59,7 @@ form.addEventListener("submit",async e=>{e.preventDefault();const text=promptBox
   const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"app-agent",model:modelSelect.value,message:text})});
   const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"AI Agent gagal menjalankan perintah.");
   if(data.action==="generate_voice"){
-   voiceText.value=data.text||"";voiceSpeaker.value=data.voice_name||"Kore";voiceStyle.value=data.style||voiceStyle.options[0].value;
+   voiceText.value=data.text||"";voiceSpeaker.value=data.voice_name||"Kore";voiceStyle.selectedIndex=/suspenseful|mysterious/i.test(data.style||"")?1:/friendly|conversational/i.test(data.style||"")?2:/documentary/i.test(data.style||"")?3:0;
    const result=await generateVoice();messages.push({role:"assistant",content:result});
   }else{messages.push({role:"assistant",content:data.reply||"Saya siap membantu."});}
   save();statusEl.textContent="Siap";
@@ -75,7 +76,7 @@ async function generateVoice(){
   const data=await response.json();if(!response.ok||data.error)throw new Error(data.error||"Gagal membuat audio.");
   const raw=atob(data.audio_base64),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
   const blob=new Blob([bytes],{type:data.mime_type||"audio/wav"}),url=URL.createObjectURL(blob);
-  voicePlayer.src=url;voicePlayer.style.display="block";voiceDownload.href=url;voiceDownload.download="samoedra-gemini-voice.wav";voiceDownload.style.display="inline";voiceStatus.textContent="Audio siap · "+(data.provider||"Google Gemini TTS");
+  document.querySelector("#voice-panel").open=true;voicePlayer.src=url;voicePlayer.style.display="block";voiceDownload.href=url;voiceDownload.download="samoedra-gemini-voice.wav";voiceDownload.style.display="inline";voiceStatus.textContent="Audio siap · "+(data.provider||"Google Gemini TTS");
   return "Voice Over berhasil dibuat. Audio siap diputar atau diunduh.";
  }finally{voiceBtn.disabled=false}
 }
