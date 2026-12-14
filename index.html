@@ -1,64 +1,46 @@
 <!doctype html>
 <html lang="id">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1020"><title>SAMOEDRA — Autonomous AI</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><title>SAMOEDRA AI — SAMOEDRA ANIMATION LAB</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1020;--panel:#151d30;--line:#293650;--ink:#edf2ff;--muted:#9aa8c2;--mint:#79e2c5;--blue:#9aaeff}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#29395a 0,transparent 52%),var(--bg);color:var(--ink);font:15px system-ui,-apple-system,sans-serif;min-height:100vh}
-header,main{width:min(760px,100%);margin:auto}header{padding:25px 17px 14px}.tag{color:var(--mint);font-size:11px;font-weight:800;letter-spacing:2px}h1{font-size:34px;margin:8px 0 5px;letter-spacing:-1px}header p{color:var(--muted);font-size:13px;line-height:1.5;margin:0}
-main{padding:10px 13px 35px}.workspace{border:1px solid var(--line);background:#111a2b;border-radius:20px;overflow:hidden;box-shadow:0 18px 55px #0005}.top{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.online{font-size:11px;color:var(--mint)}.chat{padding:15px;min-height:260px;max-height:48vh;overflow:auto;display:flex;flex-direction:column;gap:12px}.bubble{max-width:94%;padding:12px 14px;border-radius:15px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;font-size:14px}.user{align-self:flex-end;background:#2b3c61}.agent{align-self:flex-start;background:#1a2940;border:1px solid #2b3b56}.welcome{color:var(--muted);font-size:13px;line-height:1.6;padding:6px 2px}.composer{border-top:1px solid var(--line);padding:13px;background:#101827}.composer textarea{width:100%;min-height:86px;max-height:190px;resize:vertical;border:1px solid #34435f;border-radius:13px;background:#0a1220;color:var(--ink);padding:13px;font:inherit;line-height:1.5;outline:none}.composer textarea:focus,input:focus{border-color:var(--mint)}button{font:inherit;border:0;border-radius:12px;padding:12px 15px;font-weight:800;cursor:pointer}.send{width:100%;margin-top:9px;background:linear-gradient(100deg,var(--mint),var(--blue));color:#101827}.send:disabled{opacity:.5}.suggest{display:flex;gap:7px;overflow:auto;padding:0 0 12px}.suggest button{white-space:nowrap;background:#202d45;color:#dce6ff;font-size:12px;padding:8px 11px}.activity{padding:14px 15px;border-top:1px solid var(--line)}.activity h2{font-size:13px;margin:0 0 10px}.step{border-left:2px solid #52668b;padding:2px 0 9px 11px;margin-left:4px;font-size:12px;color:var(--muted);line-height:1.5}.step b{color:#dce6ff;display:block;font-size:12px}.step:last-child{padding-bottom:0}.result{padding:13px 15px;border-top:1px solid var(--line);font-size:13px;line-height:1.55;white-space:pre-wrap}.settings{margin-top:13px;border:1px solid var(--line);border-radius:15px;background:#111a2b;padding:13px}.settings summary{cursor:pointer;font-size:13px;font-weight:750}.settings label{display:block;font-size:11px;color:var(--muted);margin:12px 0 5px}.settings input{width:100%;background:#0a1220;border:1px solid #34435f;border-radius:9px;padding:11px;color:var(--ink);font:inherit}.note{color:var(--muted);font-size:11px;line-height:1.6;margin:12px 2px}.hidden{display:none}
-</style>
-</head>
-<body>
-<header><div class="tag">SAMOEDRA · AUTONOMOUS AGENT</div><h1>Berikan tugas. Aku kerjakan.</h1><p>Bukan sekadar pembuat kode. Agen membaca proyek, menentukan langkah, mengubah file, dan melaporkan hasilnya.</p></header>
-<main>
-<div class="workspace">
- <div class="top"><strong>Ruang kerja AI</strong><span class="online" id="state">● SIAP</span></div>
- <div class="chat" id="chat"><div class="welcome">Halo. Tulis tujuanmu seperti sedang memberi perintah kepada asisten.<br><br>Contoh: “Periksa proyek ini, rapikan tampilan utama untuk HP, perbaiki masalah yang kamu temukan, lalu simpan perubahan.”</div></div>
- <div class="composer">
-  <div class="suggest"><button data-prompt="Periksa struktur proyek dan jelaskan apa yang perlu diperbaiki.">Periksa proyek</button><button data-prompt="Buat fitur baru yang berguna untuk aplikasi ini. Tentukan sendiri file yang perlu diubah.">Buat fitur</button><button data-prompt="Cari bug pada aplikasi, perbaiki, lalu periksa kembali hasilnya.">Cari & perbaiki bug</button></div>
-  <textarea id="task" placeholder="Ketik perintah untuk Samoedra..." rows="3"></textarea>
-  <button class="send" id="send">KIRIM PERINTAH ↗</button>
- </div>
- <section class="activity"><h2>Aktivitas agen</h2><div id="steps" class="welcome">Belum ada tugas dijalankan.</div></section>
- <div class="result hidden" id="result"></div>
-</div>
-<details class="settings"><summary>Pengaturan koneksi agen</summary>
- <label for="worker">Cloudflare Worker URL</label><input id="worker" value="https://samoedra-animation-lab.nicksoas.workers.dev">
- <label for="key">Kunci akses agen (AGENT_ACCESS_KEY)</label><input id="key" type="password" placeholder="Masukkan kunci akses">
- <button id="save" class="send">SIMPAN PENGATURAN</button>
- <p class="note">Token GitHub tetap berada di Cloudflare Worker, bukan di halaman ini. Worker membutuhkan secret GITHUB_TOKEN, AGENT_ACCESS_KEY, serta binding Workers AI. Kuota AI gratis tetap memiliki batas penggunaan.</p>
-</details>
-<p class="note">Agen dapat mengubah file kode yang diizinkan dan menyimpan commit ke repositori. File rahasia, konfigurasi deployment, dan workflow dilindungi. Perubahan yang sudah di-commit dapat memicu deployment otomatis sesuai pengaturan repositori.</p>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1220;color:#eef3ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;justify-content:center;background:radial-gradient(ellipse at top,#1c3150,#0b1220 60%)}
+main{width:min(850px,100%);height:100dvh;display:flex;flex-direction:column;padding:16px;gap:12px}
+header{display:flex;align-items:center;gap:12px;padding:8px 2px}.mark{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#7c9cff,#7bdbd0);display:grid;place-items:center;color:#081326;font-weight:900;font-size:20px}
+h1{font-size:18px;margin:0}header p{margin:3px 0 0;color:#9eacc4;font-size:12px}
+#status{margin-left:auto;font-size:11px;color:#9eacc4}
+#feed{flex:1;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:12px 2px;scroll-behavior:smooth}
+.msg{max-width:85%;padding:12px 15px;border-radius:17px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.user{align-self:flex-end;background:#294b7b;border-bottom-right-radius:5px}.assistant{align-self:flex-start;background:#18263a;border:1px solid #293b55;border-bottom-left-radius:5px}
+.welcome{margin:auto;text-align:center;color:#aebbd0;max-width:460px}.welcome strong{display:block;color:#edf3ff;font-size:22px;margin-bottom:8px}
+form{display:flex;gap:9px;padding:10px;background:#131f31;border:1px solid #2a3b55;border-radius:18px}
+textarea{flex:1;resize:none;max-height:140px;min-height:46px;border:0;outline:0;background:transparent;color:#fff;font:inherit;padding:11px}
+button{border:0;border-radius:13px;background:#91aaff;color:#0a1530;font-weight:750;padding:0 18px;min-width:72px}
+button:disabled{opacity:.45}footer{display:flex;justify-content:space-between;gap:8px;color:#7789a5;font-size:11px;padding:0 4px}
+a{color:#a9c0ff}
+@media(max-width:520px){main{padding:10px}.msg{max-width:92%}footer{font-size:10px}}
+</style></head>
+<body><main>
+<header><div class="mark">S</div><div><h1>SAMOEDRA AI</h1><p>Asisten percakapan • Cloudflare Workers AI</p></div><span id="status">Siap</span></header>
+<section id="feed" aria-live="polite"><div class="welcome" id="welcome"><strong>Halo, saya SAMOEDRA.</strong>Tanyakan apa saja. Percakapan ini menggunakan AI tanpa kredit OpenAI.</div></section>
+<form id="form"><textarea id="prompt" rows="1" placeholder="Tulis pesan..." aria-label="Pesan"></textarea><button id="send" type="submit">Kirim</button></form>
+<footer><span>Riwayat percakapan tersimpan di perangkat ini.</span><a href="#" id="clear">Hapus chat</a></footer>
 </main>
 <script>
-const $=id=>document.getElementById(id);
-const chat=$("chat"),steps=$("steps");
-let history=[];
-function persistHistory(){try{localStorage.setItem("samoedra_history",JSON.stringify(history.slice(-12)))}catch{}}
-function bubble(text,who){const d=document.createElement("div");d.className="bubble "+who;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;history.push({role:who==="user"?"user":"assistant",content:String(text).slice(0,3000)});history=history.slice(-12);persistHistory();return d}
-function setState(s){$("state").textContent=s}
-function load(){try{$("worker").value=localStorage.getItem("samoedra_worker")||$("worker").value;$("key").value=localStorage.getItem("samoedra_key")||"";const saved=JSON.parse(localStorage.getItem("samoedra_history")||"[]");if(Array.isArray(saved)){history=saved.filter(x=>x&&["user","assistant"].includes(x.role)&&typeof x.content==="string").slice(-12);if(history.length){chat.replaceChildren();history.forEach(m=>{const d=document.createElement("div");d.className="bubble "+(m.role==="user"?"user":"agent");d.textContent=m.content;chat.appendChild(d)});chat.scrollTop=chat.scrollHeight}}}catch{}}
-$("save").onclick=()=>{try{localStorage.setItem("samoedra_worker",$("worker").value.trim());localStorage.setItem("samoedra_key",$("key").value.trim());alert("Pengaturan tersimpan di perangkat ini.")}catch{alert("Browser tidak mengizinkan penyimpanan.")}};
-async function run(){
- const task=$("task").value.trim();if(!task)return;
- const worker=$("worker").value.trim().replace(/\/$/,""),key=$("key").value.trim();
- if(!worker||!key){document.querySelector(".settings").open=true;bubble("Isi alamat Worker dan AGENT_ACCESS_KEY di Pengaturan koneksi agen terlebih dahulu.","agent");return}
- bubble(task,"user");$("task").value="";$("send").disabled=true;$("send").textContent="AGEN SEDANG BEKERJA…";setState("● BEKERJA");steps.textContent="Menghubungkan agen ke proyek…";$("result").classList.add("hidden");
- try{
-  const r=await fetch(worker,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"agent-run",task,key,history:history.slice(0,-1)})});
-  const data=await r.json();if(!r.ok||data.error)throw Error(data.error||"Worker gagal ("+r.status+")");
-  steps.replaceChildren();
-  (data.steps||[]).forEach(s=>{const el=document.createElement("div");el.className="step";const b=document.createElement("b");b.textContent=s.step+". "+s.action;const t=document.createElement("span");t.textContent=(s.thought?s.thought+" — ":"")+s.result;el.append(b,t);steps.appendChild(el)});
-  $("result").classList.remove("hidden");$("result").textContent=data.message||"Tugas selesai.";
-  bubble(data.message||"Tugas selesai.", "agent");setState("● SELESAI");
- }catch(e){steps.textContent="Tugas terhenti.";bubble("Ada kendala: "+e.message,"agent");setState("● TERKENDALA")}
- finally{$("send").disabled=false;$("send").textContent="KIRIM PERINTAH ↗"}
-}
-$("send").onclick=run;
-$("task").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();run()}});
-document.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>{$("task").value=b.dataset.prompt;$("task").focus()});
-load();
-</script>
-</body></html>
+const API="https://samoedra-animation-lab.nicksoas.workers.dev";
+const feed=document.querySelector("#feed"),form=document.querySelector("#form"),promptBox=document.querySelector("#prompt"),send=document.querySelector("#send"),statusEl=document.querySelector("#status");
+let messages=[];try{messages=JSON.parse(localStorage.getItem("samoedra_chat_history")||"[]");if(!Array.isArray(messages))messages=[]}catch{messages=[]}
+function render(){feed.innerHTML="";if(!messages.length){feed.innerHTML='<div class="welcome"><strong>Halo, saya SAMOEDRA.</strong>Tanyakan apa saja. Percakapan ini menggunakan AI tanpa kredit OpenAI.</div>';return}
+ for(const m of messages){const el=document.createElement("div");el.className="msg "+(m.role==="user"?"user":"assistant");el.textContent=m.content;feed.appendChild(el)}feed.scrollTop=feed.scrollHeight}
+function save(){try{localStorage.setItem("samoedra_chat_history",JSON.stringify(messages.slice(-40)))}catch{statusEl.textContent="Riwayat tidak dapat disimpan"}}
+render();
+form.addEventListener("submit",async e=>{e.preventDefault();const text=promptBox.value.trim();if(!text||send.disabled)return;messages.push({role:"user",content:text});promptBox.value="";render();save();send.disabled=true;statusEl.textContent="Berpikir…";
+ const thinking=document.createElement("div");thinking.className="msg assistant";thinking.textContent="SAMOEDRA sedang menyiapkan jawaban…";feed.appendChild(thinking);feed.scrollTop=feed.scrollHeight;
+ try{const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"chat",messages:messages.slice(-16)})});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"Server AI gagal merespons.");messages.push({role:"assistant",content:data.reply});save();statusEl.textContent="Terhubung · "+(data.model||"AI");}
+ catch(err){statusEl.textContent="Koneksi bermasalah";messages.push({role:"assistant",content:"Maaf, SAMOEDRA belum bisa menjawab: "+err.message+"\nPesan Anda tetap tersimpan. Silakan coba kirim ulang."});}
+ render();send.disabled=false;promptBox.focus();
+});
+promptBox.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
+document.querySelector("#clear").addEventListener("click",e=>{e.preventDefault();messages=[];save();render();statusEl.textContent="Chat dihapus"});
+</script></body></html>
