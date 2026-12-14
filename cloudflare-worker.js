@@ -1,3 +1,4 @@
+// Deployment trigger: activate the restored Gemini TTS API-key header configuration.
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"Content-Type"};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 const lang=l=>l==="English"?"Write only in natural English.":"Tulis hanya dalam Bahasa Indonesia yang alami."; // OpenAI health-check deployment refresh.
