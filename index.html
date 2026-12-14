@@ -88,6 +88,18 @@ function render(){
  if(!messages.length&&!latestAnimation){feed.innerHTML='<div class="welcome"><strong>Halo, saya SAMOEDRA.</strong>Tanyakan apa saja. Percakapan ini menggunakan AI tanpa kredit OpenAI.</div>';return}
  for(const m of messages){const el=document.createElement("div");el.className="msg "+(m.role==="user"?"user":"assistant");el.textContent=m.content;feed.appendChild(el)}
  if(latestVoiceUrl){const card=document.createElement("div");card.className="audio-result";const label=document.createElement("strong");label.textContent="Voice Over siap diputar";const audio=document.createElement("audio");audio.controls=true;audio.src=latestVoiceUrl;const link=document.createElement("a");link.href=latestVoiceUrl;link.download="samoedra-voice-over.wav";link.textContent="Unduh audio";card.append(label,audio,link);feed.appendChild(card)}
+ if(latestStoryboard.length){
+  const board=document.createElement("section");board.className="animation-result";
+  const title=document.createElement("strong");title.textContent="Storyboard Bagong · "+latestStoryboard.length+" adegan";board.appendChild(title);
+  latestStoryboard.forEach((scene,i)=>{
+   const item=document.createElement("article");item.style.cssText="margin-top:9px;padding:10px;border:1px solid #344966;border-radius:10px;background:#18263a";
+   const head=document.createElement("strong");head.textContent="Adegan "+(i+1)+" · "+(scene.action||"idle")+" · "+(scene.duration||4)+" detik";
+   const desc=document.createElement("p");desc.className="animation-scene";desc.textContent=scene.text||"Gerakan Bagong";
+   const bg=document.createElement("small");bg.textContent="Latar: "+(scene.background||"field")+" · Arah: "+(scene.direction===-1?"kiri":"kanan");
+   item.append(head,desc,bg);board.appendChild(item);
+  });
+  feed.appendChild(board);
+ }
  if(latestAnimation){
   const card=document.createElement("div");card.className="animation-result";
   const heading=document.createElement("strong");heading.textContent="Pratinjau Animasi 2D";
