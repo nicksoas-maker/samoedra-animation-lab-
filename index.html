@@ -72,6 +72,6 @@ voiceBtn.addEventListener("click",async()=>{
  }catch(error){voiceStatus.textContent="Belum berhasil: "+error.message}
  finally{voiceBtn.disabled=false}
 });
-\npromptBox.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
+promptBox.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
 document.querySelector("#clear").addEventListener("click",e=>{e.preventDefault();messages=[];save();render();statusEl.textContent="Chat dihapus"});
 </script></body></html>
