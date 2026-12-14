@@ -58,7 +58,7 @@ footer{font-size:10px;padding:0 2px}
 <header><div class="mark">S</div><div><h1>SAMOEDRA AI</h1><p>Asisten AI pribadi</p></div><select id="model" aria-label="Model AI" hidden><option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">SAMOEDRA AI</option></select><span id="status">Siap</span></header>
 <section id="feed" aria-live="polite"><div class="welcome" id="welcome"><strong>Halo, saya SAMOEDRA.</strong>Tanyakan apa saja. Percakapan ini menggunakan AI tanpa kredit OpenAI.</div></section>
 
-<details id="voice-panel" hidden style="display:none"><summary style="cursor:pointer;font-size:12px;color:#aebbd0">Pengaturan Voice Over manual (opsional)</summary><div style="display:grid;gap:7px;padding-top:8px">
+<details id="voice-panel" open><summary style="cursor:pointer;font-size:12px;color:#aebbd0">Voice Over Gemini · pengaturan opsional</summary><div style="display:grid;gap:7px;padding-top:8px">
  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong style="font-size:14px">SAMOEDRA NATURAL VOICE</strong><span style="font-size:10px;color:#9eacc4">Target aksen Klaten</span></div>
  <textarea id="voice-text" rows="2" placeholder="Naskah voice over..." style="width:100%;min-height:76px;resize:vertical;background:#0b1525;color:#eef3ff;border:1px solid #405675;border-radius:10px;padding:10px;font:inherit"></textarea>
  <select id="voice-speaker" aria-label="Karakter suara" style="background:#18263a;color:#eef3ff;border:1px solid #405675;border-radius:10px;padding:10px;font:inherit"><option value="Kore">Perempuan · Kore</option><option value="Aoede">Perempuan · Aoede</option><option value="Leda">Perempuan · Leda</option><option value="Zephyr">Perempuan · Zephyr</option><option value="Puck">Laki-laki · Puck</option><option value="Charon">Laki-laki · Charon</option><option value="Fenrir">Laki-laki · Fenrir</option><option value="Orus">Laki-laki · Orus</option></select>
@@ -85,7 +85,7 @@ let latestVoiceUrl=null;let latestAnimation=null;let latestStoryboard=[];let ani
 function render(){
  if(animationFrame)cancelAnimationFrame(animationFrame);
  feed.innerHTML="";
- if(!messages.length&&!latestAnimation){feed.innerHTML='<div class="welcome"><strong>Halo, saya SAMOEDRA.</strong>Tanyakan apa saja. Percakapan ini menggunakan AI tanpa kredit OpenAI.</div>';return}
+ if(!messages.length&&!latestAnimation&&!latestVoiceUrl&&!latestStoryboard.length){feed.innerHTML='<div class="welcome"><strong>Halo, saya SAMOEDRA.</strong>Tanyakan apa saja. Percakapan ini menggunakan AI tanpa kredit OpenAI.</div>';return}
  for(const m of messages){const el=document.createElement("div");el.className="msg "+(m.role==="user"?"user":"assistant");el.textContent=m.content;feed.appendChild(el)}
  if(latestVoiceUrl){const card=document.createElement("div");card.className="audio-result";const label=document.createElement("strong");label.textContent="Voice Over siap diputar";const audio=document.createElement("audio");audio.controls=true;audio.src=latestVoiceUrl;const link=document.createElement("a");link.href=latestVoiceUrl;link.download="samoedra-voice-over.wav";link.textContent="Unduh audio";card.append(label,audio,link);feed.appendChild(card)}
  if(latestStoryboard.length){
