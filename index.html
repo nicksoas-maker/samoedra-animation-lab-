@@ -24,7 +24,22 @@ a{color:#a9c0ff}
 <body><main>
 <header><div class="mark">S</div><div><h1>SAMOEDRA AI</h1><p>Asisten percakapan • Cloudflare Workers AI</p></div><select id="model" aria-label="Pilih model AI"><option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">Llama 3.3 · 70B</option><option value="@cf/meta/llama-3.1-8b-instruct-fast">Llama 3.1 · 8B</option><option value="@cf/qwen/qwen2.5-7b-instruct">Qwen 2.5 · 7B</option></select><span id="status">Siap</span></header>
 <section id="feed" aria-live="polite"><div class="welcome" id="welcome"><strong>Halo, saya SAMOEDRA.</strong>Tanyakan apa saja. Percakapan ini menggunakan AI tanpa kredit OpenAI.</div></section>
-<form id="form"><textarea id="prompt" rows="1" placeholder="Tulis pesan..." aria-label="Pesan"></textarea><button id="send" type="submit">Kirim</button></form>
+
+<section id="voice-panel" style="background:#131f31;border:1px solid #2a3b55;border-radius:16px;padding:12px;display:grid;gap:9px">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong style="font-size:14px">SAMOEDRA NATURAL VOICE</strong><span style="font-size:10px;color:#9eacc4">Target aksen Klaten</span></div>
+ <textarea id="voice-text" rows="3" placeholder="Tempel naskah voice over Bahasa Indonesia..." style="width:100%;min-height:76px;resize:vertical;background:#0b1525;color:#eef3ff;border:1px solid #405675;border-radius:10px;padding:10px;font:inherit"></textarea>
+ <input id="voice-id" type="text" autocomplete="off" placeholder="ElevenLabs Voice ID" aria-label="ElevenLabs Voice ID" style="width:100%;background:#0b1525;color:#eef3ff;border:1px solid #405675;border-radius:10px;padding:10px;font:inherit;font-size:13px">
+ <select id="voice-style" aria-label="Gaya pembawaan" style="background:#18263a;color:#eef3ff;border:1px solid #405675;border-radius:10px;padding:10px;font:inherit">
+  <option value="Natural Indonesian speech with a subtle, authentic Klaten Central Javanese accent. Warm, relaxed, lightly medok but not exaggerated. Conversational pacing, varied intonation, natural pauses and clear pronunciation.">Natural logat Klaten</option>
+  <option value="Speak Indonesian with a subtle authentic Klaten accent, calm, deep, restrained and suspenseful, with deliberate pauses.">Misteri / mencekam</option>
+  <option value="Speak Indonesian with a subtle authentic Klaten accent, warm, friendly, expressive and conversational.">Santai / percakapan</option>
+  <option value="Speak Indonesian with a subtle authentic Klaten accent, confident documentary narrator, clear emphasis and measured pacing.">Dokumenter</option>
+ </select>
+ <button id="voice-generate" type="button" style="min-height:42px">Buat Voice Over</button>
+ <p id="voice-status" role="status" style="margin:0;color:#9eacc4;font-size:12px">Mesin suara memerlukan ElevenLabs API Key di Worker dan Voice ID. Aksen Klaten adalah target arahan suara, bukan jaminan dialek sempurna.</p>
+ <audio id="voice-player" controls style="display:none;width:100%"></audio>
+ <a id="voice-download" download="samoedra-natural-voice.mp3" style="display:none">Unduh audio MP3</a>
+</section>\n<form id="form"><textarea id="prompt" rows="1" placeholder="Tulis pesan..." aria-label="Pesan"></textarea><button id="send" type="submit">Kirim</button></form>
 <footer><span>Riwayat percakapan tersimpan di perangkat ini.</span><a href="#" id="clear">Hapus chat</a></footer>
 </main>
 <script>
@@ -42,6 +57,22 @@ form.addEventListener("submit",async e=>{e.preventDefault();const text=promptBox
  catch(err){statusEl.textContent="Koneksi bermasalah";messages.push({role:"assistant",content:"Maaf, SAMOEDRA belum bisa menjawab: "+err.message+"\nPesan Anda tetap tersimpan. Silakan coba kirim ulang."});}
  render();send.disabled=false;promptBox.focus();
 });
-promptBox.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
+
+const voiceBtn=document.querySelector("#voice-generate"),voiceText=document.querySelector("#voice-text"),voiceId=document.querySelector("#voice-id"),voiceStyle=document.querySelector("#voice-style"),voiceStatus=document.querySelector("#voice-status"),voicePlayer=document.querySelector("#voice-player"),voiceDownload=document.querySelector("#voice-download");
+voiceBtn.addEventListener("click",async()=>{
+ const text=voiceText.value.trim(),id=voiceId.value.trim();
+ if(!text){voiceStatus.textContent="Masukkan naskah voice-over terlebih dahulu.";return}
+ if(!id){voiceStatus.textContent="Masukkan ElevenLabs Voice ID. API Key disimpan aman sebagai Worker Secret, bukan di aplikasi.";return}
+ voiceBtn.disabled=true;voiceStatus.textContent="Sedang membuat audio…";voicePlayer.style.display="none";voiceDownload.style.display="none";
+ try{
+  const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"generate-elevenlabs-voice",text,voice_id:id,style:voiceStyle.value,model_id:"eleven_multilingual_v2"})});
+  const data=await response.json();if(!response.ok||data.error)throw new Error(data.error||"Gagal membuat audio.");
+  const raw=atob(data.audio_base64),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  const blob=new Blob([bytes],{type:data.mime_type||"audio/mpeg"}),url=URL.createObjectURL(blob);
+  voicePlayer.src=url;voicePlayer.style.display="block";voiceDownload.href=url;voiceDownload.style.display="inline";voiceStatus.textContent="Audio siap · "+(data.provider||"TTS")+" · "+(data.model_id||"");
+ }catch(error){voiceStatus.textContent="Belum berhasil: "+error.message}
+ finally{voiceBtn.disabled=false}
+});
+\npromptBox.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
 document.querySelector("#clear").addEventListener("click",e=>{e.preventDefault();messages=[];save();render();statusEl.textContent="Chat dihapus"});
 </script></body></html>
