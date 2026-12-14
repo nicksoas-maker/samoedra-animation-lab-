@@ -70,7 +70,7 @@ if(action==="animation-plan"){
  if(!scenes.length)throw Error("AI belum menghasilkan adegan.");
  return json({ok:true,provider:"Cloudflare Workers AI",model,scenes});
 }
-if(action==="health-check"){const services={workers_ai:{configured:Boolean(env.AI),provider:"Cloudflare Workers AI",models:["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"]},openai:{configured:Boolean(env.OPENAI_API_KEY),model:env.OPENAI_TEXT_MODEL||"gpt-4o-mini",purpose:"optional image and voice features"},elevenlabs:{configured:Boolean(env.ELEVENLABS_API_KEY)},javanese_tts:{configured:Boolean(env.JAVANESE_TTS_URL),provider:"self-hosted open-source endpoint"},image:{configured:Boolean(env.OPENAI_API_KEY),model:env.OPENAI_IMAGE_MODEL||"gpt-image-1"}};return json({ok:services.workers_ai.configured,provider:"Cloudflare Workers AI",services},services.workers_ai.configured?200:503)}
+if(action==="health-check"){const services={workers_ai:{configured:Boolean(env.AI),provider:"Cloudflare Workers AI",models:["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"]},openai:{configured:Boolean(env.OPENAI_API_KEY),model:env.OPENAI_TEXT_MODEL||"gpt-4o-mini",purpose:"optional image and voice features"},gemini_tts:{configured:Boolean(env.GEMINI_API_KEY),provider:"Google Gemini TTS",model:env.GEMINI_TTS_MODEL||"gemini-2.5-flash-preview-tts"},elevenlabs:{configured:Boolean(env.ELEVENLABS_API_KEY)},javanese_tts:{configured:Boolean(env.JAVANESE_TTS_URL),provider:"self-hosted open-source endpoint"},image:{configured:Boolean(env.OPENAI_API_KEY),model:env.OPENAI_IMAGE_MODEL||"gpt-image-1"}};return json({ok:services.workers_ai.configured,provider:"Cloudflare Workers AI",services},services.workers_ai.configured?200:503)}
 if(action==="generate-javanese-voice"){
  const text=String(input.text||"").trim();
  if(!text)return json({error:"Naskah voice-over kosong."},400);
@@ -102,6 +102,31 @@ if(action==="generate-voice"){
  if(!r.ok){let e={};try{e=await r.json()}catch{}return json({error:e.error?.message||"OpenAI voice-over gagal (HTTP "+r.status+")."},502)}
  const bytes=new Uint8Array(await r.arrayBuffer());let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
  return json({audio_base64:btoa(binary),mime_type:"audio/mpeg",voice,model,provider:"OpenAI"});
+}
+if(action==="generate-gemini-voice"){
+ const text=String(input.text||"").trim();
+ if(!text)return json({error:"Naskah voice-over kosong."},400);
+ if(text.length>8000)return json({error:"Naskah maksimal 8.000 karakter per proses."},400);
+ if(!env.GEMINI_API_KEY)return json({error:"Secret GEMINI_API_KEY belum dipasang di Cloudflare Worker. Buat API key di Google AI Studio, lalu simpan sebagai Worker Secret."},503);
+ const allowed=["Kore","Aoede","Leda","Zephyr","Puck","Charon","Fenrir","Orus"];
+ const voice=allowed.includes(input.voice_name)?input.voice_name:"Kore";
+ const style=String(input.style||"Natural conversational Indonesian").slice(0,500);
+ const model=env.GEMINI_TTS_MODEL||"gemini-2.5-flash-preview-tts";
+ const prompt="Speak the following narration in natural Bahasa Indonesia. Aim for a subtle, authentic Klaten area Central Javanese accent, lightly medok but not exaggerated. "+style+" Use expressive but believable intonation, natural pauses, clear pronunciation, and a warm human pace. Do not translate, add, or omit words. Text: "+text;
+ const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"x-goog-api-key":env.GEMINI_API_KEY,"Content-Type":"application/json"},signal:AbortSignal.timeout(120000),body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}})});
+ let result={};try{result=await r.json()}catch{}
+ if(!r.ok)return json({error:result.error?.message||"Google Gemini TTS gagal (HTTP "+r.status+"). Periksa API key, model, dan kuota Google AI Studio."},502);
+ const parts=result.candidates?.[0]?.content?.parts||[];
+ const audio=parts.find(p=>p.inlineData?.data)?.inlineData;
+ if(!audio?.data)return json({error:"Gemini tidak mengembalikan data audio. Periksa dukungan model dan kuota API."},502);
+ const raw=Uint8Array.from(atob(audio.data),c=>c.charCodeAt(0));
+ // Gemini TTS returns raw 24 kHz, 16-bit, mono PCM. Wrap it in a WAV header for browser playback.
+ const sampleRate=24000,channels=1,bits=16,blockAlign=channels*bits/8;
+ const wav=new Uint8Array(44+raw.length),view=new DataView(wav.buffer);
+ const put=(offset,s)=>{for(let i=0;i<s.length;i++)wav[offset+i]=s.charCodeAt(i)};
+ put(0,"RIFF");view.setUint32(4,36+raw.length,true);put(8,"WAVE");put(12,"fmt ");view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,channels,true);view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*blockAlign,true);view.setUint16(32,blockAlign,true);view.setUint16(34,bits,true);put(36,"data");view.setUint32(40,raw.length,true);wav.set(raw,44);
+ let binary="";for(let i=0;i<wav.length;i+=0x8000)binary+=String.fromCharCode(...wav.subarray(i,i+0x8000));
+ return json({audio_base64:btoa(binary),mime_type:"audio/wav",provider:"Google Gemini TTS",model,voice_name:voice,sample_rate:sampleRate});
 }
 if(action==="generate-elevenlabs-voice"){
  const text=String(input.text||"").trim().slice(0,8000);
