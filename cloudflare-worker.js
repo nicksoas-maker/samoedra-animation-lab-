@@ -18,7 +18,7 @@ if(action==="app-agent"){
  // Jalur eksekusi deterministik untuk perintah Voice Over: tidak bergantung pada model yang harus menebak JSON.
  const voiceIntent=/voice[\s-]?over|buat\s+audio|jadikan\s+audio|ubah\s+(?:naskah|teks).*suara|bacakan|narasikan/i.test(message);
  if(voiceIntent){
-  const label=message.match(/(?:naskah(?:\\s+ini)?|teks(?:\\s+ini)?|script)\\s*[:：]\\s*/i);
+  const label=message.match(/(?:naskah(?:\s+ini)?|teks(?:\s+ini)?|script)\s*[:：]\s*/i);
   let script=label?message.slice(label.index+label[0].length).trim():"";
   if(!script){
    script=message.replace(/^(?:tolong\s*)?(?:buatkan?|bikin|hasilkan|generate)\s+(?:sebuah\s+)?(?:voice[\s-]?over|audio|narasi)(?:\s+dari\s+naskah\s+ini)?[.!\s-]*/i,"").trim();
