@@ -29,6 +29,24 @@ if(action==="app-agent"){
   const style=/misteri|mencekam|horor|seram/i.test(message)?"Speak Indonesian with a subtle authentic Klaten accent, calm, deep, restrained and suspenseful, with deliberate pauses.":/dokumenter|documentary/i.test(message)?"Speak Indonesian with a subtle authentic Klaten accent, confident documentary narrator, clear emphasis and measured pacing.":/santai|ramah|percakapan/i.test(message)?"Speak Indonesian with a subtle authentic Klaten accent, warm, friendly, expressive and conversational.":"Natural Indonesian speech with a subtle, authentic Klaten Central Javanese accent. Warm, relaxed, lightly medok but not exaggerated. Conversational pacing, varied intonation, natural pauses and clear pronunciation.";
   return json({ok:true,action:"generate_voice",text:script,voice_name:male?"Puck":"Kore",style,provider:"SAMOEDRA AI Core",execution:"direct"});
  }
+ const animationIntent=/animasi\s*2d|buat(?:kan)?\s+animasi|animasikan|buat\s+adegan\s+bergerak|ubah\s+cerita.*animasi/i.test(message);
+ if(animationIntent){
+  if(!env.AI)return json({error:"Workers AI belum aktif pada Cloudflare Worker."},503);
+  const system="Kamu sutradara animasi 2D. Ubah cerita pengguna menjadi JSON saja dengan bentuk {scenes:[{text,action,objects,background,duration,direction}]}. Buat 1-6 adegan runtut. action salah satu walk,run,jump,sit,look,wave,talk,crawl,swim,climb,dodge,fall,fly,idle. objects hanya tree,snake,mountain,rock,house,cloud,water,sun,bird,flower,car,fence,bridge,tent. background field,nature,night. direction right atau left. text berupa deskripsi adegan singkat dalam Bahasa Indonesia. duration 3-7 detik. Jangan tambahkan tulisan atau dialog di visual.";
+  const candidates=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"];
+  let raw="",model="",lastError="";
+  for(const candidate of candidates){try{const out=await env.AI.run(candidate,{messages:[{role:"system",content:system},{role:"user",content:message}],temperature:0.25,max_tokens:1600});raw=String(out?.response||out?.output_text||"").trim();if(raw){model=candidate;break}}catch(e){lastError=String(e?.message||e)}}
+  if(!raw)return json({error:"AI belum bisa menyusun adegan animasi. "+lastError},502);
+  raw=raw.replace(/^\uFEFF/,"").replace(/^\`\`\`(?:json)?\s*/i,"").replace(/\s*\`\`\`$/,"").trim();
+  const start=raw.indexOf("{"),end=raw.lastIndexOf("}");
+  if(start<0||end<=start)return json({error:"AI tidak mengembalikan susunan adegan yang valid."},502);
+  const parsed=JSON.parse(raw.slice(start,end+1));
+  const actions=new Set(["walk","run","jump","sit","look","wave","talk","crawl","swim","climb","dodge","fall","fly","idle"]);
+  const objects=new Set(["tree","snake","mountain","rock","house","cloud","water","sun","bird","flower","car","fence","bridge","tent"]);
+  const scenes=(Array.isArray(parsed.scenes)?parsed.scenes:[]).slice(0,6).map(s=>({text:String(s.text||"Adegan").slice(0,180),action:actions.has(s.action)?s.action:"idle",objects:Array.isArray(s.objects)?s.objects.filter(x=>objects.has(x)):[],background:["field","nature","night"].includes(s.background)?s.background:"field",duration:Math.max(3,Math.min(7,Number(s.duration)||4)),direction:s.direction==="left"?-1:1}));
+  if(!scenes.length)return json({error:"AI belum menghasilkan adegan animasi."},502);
+  return json({ok:true,action:"generate_animation",scenes,provider:"SAMOEDRA AI Core",model});
+ }
  if(!env.AI)return json({error:"Workers AI belum aktif pada Cloudflare Worker."},503);
  const models=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"];
  const system='Kamu adalah SAMOEDRA AI CORE, pengendali fitur aplikasi. Balas JSON valid: {"action":"chat","reply":"jawaban singkat"}. Untuk perintah selain Voice Over, jawab singkat dan jangan mengaku menjalankan fitur yang belum tersedia.';
