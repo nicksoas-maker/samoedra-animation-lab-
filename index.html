@@ -53,15 +53,15 @@ function save(){try{localStorage.setItem("samoedra_chat_history",JSON.stringify(
 render();
 form.addEventListener("submit",async e=>{e.preventDefault();const text=promptBox.value.trim();if(!text||send.disabled)return;
  // SAMOEDRA AI CORE prototype: route explicit in-app commands to real app capabilities.
- const voiceIntent=/(?:buat|hasilkan|generate|jalankan)\\s+(?:kan\\s+)?voice\\s*over/i.test(text);
+ const voiceIntent=/(?:buat|hasilkan|generate|jalankan)\s+(?:kan\s+)?voice\s*over/i.test(text);
  if(voiceIntent){
-  const marker=text.match(/(?:naskah|teks|script)\\s*[:：]\\s*([\\s\\S]+)/i);
+  const marker=text.match(/(?:naskah|teks|script)\s*[:：]\s*([\s\S]+)/i);
   const colon=text.indexOf(":");
   const narration=marker?marker[1].trim():(colon>=0?text.slice(colon+1).trim():"");
   if(!narration){messages.push({role:"user",content:text},{role:"assistant",content:"Saya bisa menjalankan fitur voice over. Sertakan naskah setelah kata 'naskah:', lalu saya akan mengisi panel dan membuat audionya."});promptBox.value="";render();save();return;}
   const lower=text.toLowerCase();
-  if(/suara\\s+pria|laki-laki|cowok/.test(lower))voiceSpeaker.value="Puck";
-  else if(/suara\\s+wanita|perempuan|cewek/.test(lower))voiceSpeaker.value="Kore";
+  if(/suara\s+pria|laki-laki|cowok/.test(lower))voiceSpeaker.value="Puck";
+  else if(/suara\s+wanita|perempuan|cewek/.test(lower))voiceSpeaker.value="Kore";
   if(/misteri|horor|mencekam|tegang/.test(lower))voiceStyle.selectedIndex=1;
   else if(/santai|ramah|percakapan/.test(lower))voiceStyle.selectedIndex=2;
   else if(/dokumenter|narator|berita/.test(lower))voiceStyle.selectedIndex=3;
