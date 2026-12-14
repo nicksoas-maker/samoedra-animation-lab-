@@ -1,0 +1,30 @@
+name: Samoedra 2.0 foundation checks
+on:
+  push:
+    branches: [samoedra-2.0-hybrid]
+    paths:
+      - "v2/**"
+      - ".github/workflows/test-v2.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check v2/engine.js
+          node --check v2/app.js
+      - name: Check required app files
+        run: |
+          test -s v2/index.html
+          test -s v2/style.css
+          test -s v2/README.md
+          grep -q 'engine.js' v2/index.html
+          grep -q 'app.js' v2/index.html
+          echo "Samoedra 2.0 foundation files are present."
