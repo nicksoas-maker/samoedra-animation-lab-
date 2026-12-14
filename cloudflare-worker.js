@@ -13,6 +13,24 @@ async function openai(env,prompt,temp=.7){
 }
 export default{async fetch(request,env){if(request.method==="OPTIONS")return new Response(null,{headers:cors});if(request.method!=="POST")return json({error:"Gunakan metode POST."},405);try{const input=await request.json(),action=input.action||"generate-story";
 
+if(action==="app-agent"){
+ if(!env.AI)return json({error:"Workers AI belum aktif pada Cloudflare Worker."},503);
+ const message=String(input.message||"").trim().slice(0,5000);if(!message)return json({error:"Perintah masih kosong."},400);
+ const models=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"];
+ const system='Kamu adalah SAMOEDRA AI CORE, pengendali fitur aplikasi. Balas JSON valid: {"action":"chat"|"generate_voice","reply":"jawaban singkat","text":"naskah persis","voice_name":"Kore|Aoede|Leda|Zephyr|Puck|Charon|Fenrir|Orus","style":"instruksi gaya suara"}. Jika pengguna meminta membuat voice over/audio/narasi dan naskah ada dalam pesannya, pilih generate_voice dan salin hanya naskahnya ke text. Jika belum ada naskah, pilih chat dan minta naskah. Puck untuk pria/laki-laki, Kore untuk perempuan, default Kore. Gaya misteri/horor: "Speak Indonesian with a subtle Klaten accent, calm, deep, restrained and suspenseful, with deliberate pauses." Gaya santai: "Speak Indonesian with a subtle Klaten accent, warm, friendly, expressive and conversational." Dokumenter: "Speak Indonesian with a subtle Klaten accent, confident documentary narrator, clear emphasis and measured pacing." Selain itu pilih chat. Jangan mengaku tindakan sudah dilakukan.';
+ let last="";
+ for(const model of models){try{
+  const out=await env.AI.run(model,{messages:[{role:"system",content:system},{role:"user",content:message}],temperature:0,max_tokens:700,response_format:{type:"json_object"}});
+  const plan=JSON.parse(String(out?.response||out?.output_text||"").trim());
+  if(plan.action==="generate_voice"){
+   const text=String(plan.text||"").trim();if(!text)return json({ok:true,action:"chat",reply:"Kirim naskah yang ingin dibuat menjadi voice over."});
+   const voices=["Kore","Aoede","Leda","Zephyr","Puck","Charon","Fenrir","Orus"];
+   return json({ok:true,action:"generate_voice",text,voice_name:voices.includes(plan.voice_name)?plan.voice_name:"Kore",style:String(plan.style||"Natural Indonesian speech").slice(0,500),provider:"SAMOEDRA AI Core",model});
+  }
+  return json({ok:true,action:"chat",reply:String(plan.reply||"Saya siap membantu."),provider:"SAMOEDRA AI Core",model});
+ }catch(e){last=String(e?.message||e)}}
+ return json({error:"AI Core gagal memahami perintah. "+last},502);
+}
 if(action==="chat"){
  const history=Array.isArray(input.messages)?input.messages.slice(-16):[];
  const messages=history.filter(m=>m&&["user","assistant"].includes(m.role)&&typeof m.content==="string").map(m=>({role:m.role,content:m.content.slice(0,4000)}));
