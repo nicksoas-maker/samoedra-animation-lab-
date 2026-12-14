@@ -178,7 +178,18 @@ if(action==="generate-storyboard"){const requested=Number(input.duration)||0;con
  if(!d)return json({error:"Workers AI gagal membuat storyboard JSON. "+last},502);
  return json({...d,provider:"Cloudflare Workers AI",model});
 }
-if(action==="generate-fact"){const prompt="Write an accurate short-video fact story in "+(input.language==="English"?"English":"Indonesian")+". Category "+(input.category||"Fakta unik")+". Topic "+(input.topic||"Choose a surprising established fact")+". Return JSON {title,hook,script,fact_check_note,sources:[{name,url}],scenes:[{title,description,visual_prompt,duration_seconds}]}. No fabricated claims or sources.";return json(await openai(env,prompt,.45))}
+if(action==="generate-fact"){
+ const prompt="Write an accurate short-video fact story in "+(input.language==="English"?"English":"Indonesian")+". Category "+(input.category||"Fakta unik")+". Topic "+(input.topic||"Choose a surprising established fact")+". Return JSON {title,hook,script,fact_check_note,sources:[{name,url}],scenes:[{title,description,visual_prompt,duration_seconds}]}. Never invent sources or URLs; use an empty sources array when unsure.";
+ const system="You are an accuracy-first documentary writer. Return only one valid JSON object with title, hook, script, fact_check_note, sources and scenes. Each source has name and url. Each scene has title, description, visual_prompt, duration_seconds. Do not fabricate facts or references.";
+ if(!env.AI)return json({error:"Workers AI belum terhubung."},503);
+ let d=null,model="",last="";
+ for(const m of ["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast","@cf/qwen/qwen2.5-7b-instruct"]){try{
+  const r=await env.AI.run(m,{messages:[{role:"system",content:system},{role:"user",content:prompt}],temperature:.2,max_tokens:2600,response_format:{type:"json_object"}});
+  const raw=String(r?.response||r?.output_text||"").trim();d=JSON.parse(raw);model=m;if(d&&Array.isArray(d.scenes)&&d.scenes.length)break;d=null;
+ }catch(e){last=String(e?.message||e)}}
+ if(!d)return json({error:"Workers AI gagal membuat fakta dan storyboard JSON. "+last},502);
+ return json({...d,provider:"Cloudflare Workers AI",model});
+}
 
 
 if(action==="agent-run"){
@@ -234,7 +245,7 @@ if(action==="agent-run"){
    const candidate=agentModels[attempt];
    try{
     const retryMessages=attempt===0?messages:[...messages,{role:"user",content:'FORMAT JSON TIDAK VALID PADA MODEL SEBELUMNYA. Coba lagi dengan SATU objek JSON valid saja, tanpa markdown atau penjelasan. Gunakan tepat salah satu tool: list_files, read_file, write_file, finish. Bentuk: {"thought":"...","tool":"read_file","args":{"path":"index.html"},"message":""}. Pastikan semua string memakai tanda kutip ganda dan JSON dapat diparse.'}];
-    const out=await env.AI.run(candidate,{messages:retryMessages,temperature:0,max_tokens:6500});
+    const out=await env.AI.run(candidate,{messages:retryMessages,temperature:0,max_tokens:6500,response_format:{type:"json_object"}});
     raw=String(out?.response||out?.output_text||out?.result?.response||"").trim();
     call=parseAgentCall(raw);
     if(call){selectedModel=candidate;break}
