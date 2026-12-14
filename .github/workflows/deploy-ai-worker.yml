@@ -50,6 +50,22 @@ jobs:
           else
             echo "OPENAI_API_KEY GitHub secret not set; retaining any existing Cloudflare Worker secret."
           fi
+      - name: Update Gemini TTS secret when supplied
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_TTS_MODEL: ${{ secrets.GEMINI_TTS_MODEL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$GEMINI_API_KEY" ]; then
+            printf '%s' "$GEMINI_API_KEY" | wrangler secret put GEMINI_API_KEY
+            echo "Gemini API key configured."
+          else
+            echo "GEMINI_API_KEY GitHub secret not set; Gemini TTS remains unavailable until configured."
+          fi
+          if [ -n "$GEMINI_TTS_MODEL" ]; then
+            printf '%s' "$GEMINI_TTS_MODEL" | wrangler secret put GEMINI_TTS_MODEL
+          fi
       - name: Update ElevenLabs secret when supplied
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
