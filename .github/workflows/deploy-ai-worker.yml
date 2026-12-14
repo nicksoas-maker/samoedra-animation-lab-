@@ -108,6 +108,29 @@ jobs:
             console.log("::warning::Worker deployed, but OPENAI_API_KEY is not configured. Add it to Cloudflare Worker secrets before using ChatGPT script generation.");
           }
           NODE
+      - name: Diagnose Gemini TTS from deployed Worker
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'NODE'
+          const response = await fetch("https://samoedra-animation-lab.nicksoas.workers.dev", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "generate-gemini-voice",
+              text: "Ini adalah pengujian suara SAMOEDRA.",
+              voice_name: "Kore",
+              style: "Natural Indonesian speech."
+            })
+          });
+          const data = await response.json();
+          console.log(JSON.stringify({
+            http_status: response.status,
+            audio_returned: typeof data.audio_base64 === "string" && data.audio_base64.length > 100,
+            provider: data.provider || "Google Gemini TTS",
+            model: data.model || "gemini-2.5-flash-preview-tts",
+            error: data.error || null
+          }, null, 2));
+          NODE
       - name: Test free Workers AI animation planning
         run: |
           node --input-type=module <<'NODE'
