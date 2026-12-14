@@ -53,8 +53,35 @@ if(action==="app-agent"){
  let last="";
  for(const model of models){try{
   const out=await env.AI.run(model,{messages:[{role:"system",content:system},{role:"user",content:message}],temperature:0,max_tokens:500,response_format:{type:"json_object"}});
-  const plan=JSON.parse(String(out?.response||out?.output_text||"").trim().replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,""));
-  return json({ok:true,action:"chat",reply:String(plan.reply||"Saya siap membantu."),provider:"SAMOEDRA AI Core",model});
+  // Workers AI tidak selalu mengembalikan teks; beberapa model/runtime mengembalikan object.
+  // Jangan pernah memaksa object menjadi String karena hasilnya "[object Object]", bukan JSON.
+  const unwrapAI=value=>{
+   if(typeof value==="string")return value;
+   if(!value||typeof value!=="object")return "";
+   if(typeof value.reply==="string"||typeof value.action==="string")return value;
+   for(const key of ["response","output_text","text","content","result"]){
+    if(value[key]!==undefined){const nested=unwrapAI(value[key]);if(nested)return nested}
+   }
+   if(Array.isArray(value.choices)){
+    const choice=value.choices.find(x=>x?.message?.content||x?.text);
+    if(choice)return unwrapAI(choice.message?.content??choice.text);
+   }
+   if(Array.isArray(value)){
+    const part=value.find(x=>typeof x?.text==="string");
+    if(part)return part.text;
+   }
+   return "";
+  };
+  const payload=unwrapAI(out);
+  let plan;
+  if(payload&&typeof payload==="object")plan=payload;
+  else if(typeof payload==="string"){
+   const cleaned=payload.trim().replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"");
+   plan=JSON.parse(cleaned);
+  }else throw Error("Model mengembalikan format respons yang tidak dikenali.");
+  const reply=typeof plan.reply==="string"?plan.reply.trim():"";
+  if(!reply)throw Error("Respons AI tidak memiliki teks jawaban.");
+  return json({ok:true,action:"chat",reply,provider:"SAMOEDRA AI Core",model});
  }catch(e){last=String(e?.message||e)}}
  return json({error:"AI Core gagal memahami perintah. "+last},502);
 }
