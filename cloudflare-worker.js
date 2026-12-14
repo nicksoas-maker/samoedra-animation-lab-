@@ -176,8 +176,8 @@ if(action==="generate-gemini-voice"){
  const style=String(input.style||"Natural conversational Indonesian").slice(0,500);
  const model=env.GEMINI_TTS_MODEL||"gemini-2.5-flash-preview-tts";
  const prompt="Speak the following narration in natural Bahasa Indonesia. Aim for a subtle, authentic Klaten area Central Javanese accent, lightly medok but not exaggerated. "+style+" Use expressive but believable intonation, natural pauses, clear pronunciation, and a warm human pace. Do not translate, add, or omit words. Text: "+text;
- const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(env.GEMINI_API_KEY);
- const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(120000),body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}})});
+ const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
+ const r=await fetch(url,{method:"POST",headers:{"x-goog-api-key":env.GEMINI_API_KEY,"Content-Type":"application/json"},signal:AbortSignal.timeout(120000),body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}})});
  let result={};try{result=await r.json()}catch{}
  if(!r.ok)return json({error:result.error?.message||"Google Gemini TTS gagal (HTTP "+r.status+"). Periksa API key, model, dan kuota Google AI Studio."},502);
  const parts=result.candidates?.[0]?.content?.parts||[];
