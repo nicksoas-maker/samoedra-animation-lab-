@@ -51,7 +51,25 @@ function render(){feed.innerHTML="";if(!messages.length){feed.innerHTML='<div cl
  for(const m of messages){const el=document.createElement("div");el.className="msg "+(m.role==="user"?"user":"assistant");el.textContent=m.content;feed.appendChild(el)}feed.scrollTop=feed.scrollHeight}
 function save(){try{localStorage.setItem("samoedra_chat_history",JSON.stringify(messages.slice(-40)))}catch{statusEl.textContent="Riwayat tidak dapat disimpan"}}
 render();
-form.addEventListener("submit",async e=>{e.preventDefault();const text=promptBox.value.trim();if(!text||send.disabled)return;messages.push({role:"user",content:text});promptBox.value="";render();save();send.disabled=true;statusEl.textContent="Berpikir…";
+form.addEventListener("submit",async e=>{e.preventDefault();const text=promptBox.value.trim();if(!text||send.disabled)return;
+ // SAMOEDRA AI CORE prototype: route explicit in-app commands to real app capabilities.
+ const voiceIntent=/(?:buat|hasilkan|generate|jalankan)\\s+(?:kan\\s+)?voice\\s*over/i.test(text);
+ if(voiceIntent){
+  const marker=text.match(/(?:naskah|teks|script)\\s*[:：]\\s*([\\s\\S]+)/i);
+  const colon=text.indexOf(":");
+  const narration=marker?marker[1].trim():(colon>=0?text.slice(colon+1).trim():"");
+  if(!narration){messages.push({role:"user",content:text},{role:"assistant",content:"Saya bisa menjalankan fitur voice over. Sertakan naskah setelah kata 'naskah:', lalu saya akan mengisi panel dan membuat audionya."});promptBox.value="";render();save();return;}
+  const lower=text.toLowerCase();
+  if(/suara\\s+pria|laki-laki|cowok/.test(lower))voiceSpeaker.value="Puck";
+  else if(/suara\\s+wanita|perempuan|cewek/.test(lower))voiceSpeaker.value="Kore";
+  if(/misteri|horor|mencekam|tegang/.test(lower))voiceStyle.selectedIndex=1;
+  else if(/santai|ramah|percakapan/.test(lower))voiceStyle.selectedIndex=2;
+  else if(/dokumenter|narator|berita/.test(lower))voiceStyle.selectedIndex=3;
+  voiceText.value=narration;
+  messages.push({role:"user",content:text},{role:"assistant",content:"Baik. Saya mengambil alih fitur Voice Over: naskah dimasukkan, karakter suara dan gaya diatur, lalu proses pembuatan audio dijalankan."});
+  promptBox.value="";render();save();voiceBtn.click();return;
+ }
+ messages.push({role:"user",content:text});promptBox.value="";render();save();send.disabled=true;statusEl.textContent="Berpikir…";
  const thinking=document.createElement("div");thinking.className="msg assistant";thinking.textContent="SAMOEDRA sedang menyiapkan jawaban…";feed.appendChild(thinking);feed.scrollTop=feed.scrollHeight;
  try{const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"chat",model:modelSelect.value,messages:messages.slice(-16)})});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"Server AI gagal merespons.");messages.push({role:"assistant",content:data.reply});save();statusEl.textContent="Aktif · "+(data.model_name||data.model||"AI");}
  catch(err){statusEl.textContent="Koneksi bermasalah";messages.push({role:"assistant",content:"Maaf, SAMOEDRA belum bisa menjawab: "+err.message+"\nPesan Anda tetap tersimpan. Silakan coba kirim ulang."});}
