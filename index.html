@@ -8,7 +8,7 @@
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;justify-content:center;background:radial-gradient(ellipse at top,#1c3150,#0b1220 60%)}
 main{width:min(850px,100%);height:100dvh;display:flex;flex-direction:column;padding:16px;gap:12px}
 header{display:flex;align-items:center;gap:12px;padding:8px 2px}.mark{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#7c9cff,#7bdbd0);display:grid;place-items:center;color:#081326;font-weight:900;font-size:20px}
-h1{font-size:18px;margin:0}header p{margin:3px 0 0;color:#9eacc4;font-size:12px}
+h1{font-size:18px;margin:0}header p{margin:3px 0 0;color:#9eacc4;font-size:12px}\n#model{margin-left:auto;max-width:190px;background:#18263a;color:#eef3ff;border:1px solid #405675;border-radius:10px;padding:9px;font:inherit;font-size:12px}#status{margin-left:0}
 #status{margin-left:auto;font-size:11px;color:#9eacc4}
 #feed{flex:1;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:12px 2px;scroll-behavior:smooth}
 .msg{max-width:85%;padding:12px 15px;border-radius:17px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
@@ -22,14 +22,14 @@ a{color:#a9c0ff}
 @media(max-width:520px){main{padding:10px}.msg{max-width:92%}footer{font-size:10px}}
 </style></head>
 <body><main>
-<header><div class="mark">S</div><div><h1>SAMOEDRA AI</h1><p>Asisten percakapan • Cloudflare Workers AI</p></div><span id="status">Siap</span></header>
+<header><div class="mark">S</div><div><h1>SAMOEDRA AI</h1><p>Asisten percakapan • Cloudflare Workers AI</p></div><select id="model" aria-label="Pilih model AI"><option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">Llama 3.3 · 70B</option><option value="@cf/meta/llama-3.1-8b-instruct-fast">Llama 3.1 · 8B</option><option value="@cf/qwen/qwen2.5-7b-instruct">Qwen 2.5 · 7B</option></select><span id="status">Siap</span></header>
 <section id="feed" aria-live="polite"><div class="welcome" id="welcome"><strong>Halo, saya SAMOEDRA.</strong>Tanyakan apa saja. Percakapan ini menggunakan AI tanpa kredit OpenAI.</div></section>
 <form id="form"><textarea id="prompt" rows="1" placeholder="Tulis pesan..." aria-label="Pesan"></textarea><button id="send" type="submit">Kirim</button></form>
 <footer><span>Riwayat percakapan tersimpan di perangkat ini.</span><a href="#" id="clear">Hapus chat</a></footer>
 </main>
 <script>
 const API="https://samoedra-animation-lab.nicksoas.workers.dev";
-const feed=document.querySelector("#feed"),form=document.querySelector("#form"),promptBox=document.querySelector("#prompt"),send=document.querySelector("#send"),statusEl=document.querySelector("#status");
+const feed=document.querySelector("#feed"),form=document.querySelector("#form"),promptBox=document.querySelector("#prompt"),send=document.querySelector("#send"),statusEl=document.querySelector("#status"),modelSelect=document.querySelector("#model");\nconst MODEL_KEY="samoedra_chat_model";const savedModel=localStorage.getItem(MODEL_KEY);if(savedModel&&[...modelSelect.options].some(o=>o.value===savedModel))modelSelect.value=savedModel;modelSelect.addEventListener("change",()=>{localStorage.setItem(MODEL_KEY,modelSelect.value);statusEl.textContent="Model diganti";});
 let messages=[];try{messages=JSON.parse(localStorage.getItem("samoedra_chat_history")||"[]");if(!Array.isArray(messages))messages=[]}catch{messages=[]}
 function render(){feed.innerHTML="";if(!messages.length){feed.innerHTML='<div class="welcome"><strong>Halo, saya SAMOEDRA.</strong>Tanyakan apa saja. Percakapan ini menggunakan AI tanpa kredit OpenAI.</div>';return}
  for(const m of messages){const el=document.createElement("div");el.className="msg "+(m.role==="user"?"user":"assistant");el.textContent=m.content;feed.appendChild(el)}feed.scrollTop=feed.scrollHeight}
@@ -37,7 +37,7 @@ function save(){try{localStorage.setItem("samoedra_chat_history",JSON.stringify(
 render();
 form.addEventListener("submit",async e=>{e.preventDefault();const text=promptBox.value.trim();if(!text||send.disabled)return;messages.push({role:"user",content:text});promptBox.value="";render();save();send.disabled=true;statusEl.textContent="Berpikir…";
  const thinking=document.createElement("div");thinking.className="msg assistant";thinking.textContent="SAMOEDRA sedang menyiapkan jawaban…";feed.appendChild(thinking);feed.scrollTop=feed.scrollHeight;
- try{const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"chat",messages:messages.slice(-16)})});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"Server AI gagal merespons.");messages.push({role:"assistant",content:data.reply});save();statusEl.textContent="Terhubung · "+(data.model||"AI");}
+ try{const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"chat",model:modelSelect.value,messages:messages.slice(-16)})});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"Server AI gagal merespons.");messages.push({role:"assistant",content:data.reply});save();statusEl.textContent="Aktif · "+(data.model_name||data.model||"AI");}
  catch(err){statusEl.textContent="Koneksi bermasalah";messages.push({role:"assistant",content:"Maaf, SAMOEDRA belum bisa menjawab: "+err.message+"\nPesan Anda tetap tersimpan. Silakan coba kirim ulang."});}
  render();send.disabled=false;promptBox.focus();
 });
