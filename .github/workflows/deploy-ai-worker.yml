@@ -115,6 +115,30 @@ jobs:
             throw new Error("Workers AI animation-plan test failed: " + String(data.error || response.status));
           }
           NODE
+      - name: Test SAMOEDRA conversation chat
+        run: |
+          node --input-type=module <<'NODE'
+          const response = await fetch("https://samoedra-animation-lab.nicksoas.workers.dev", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "chat",
+              messages: [{ role: "user", content: "Balas singkat: SAMOEDRA SIAP." }]
+            })
+          });
+          const data = await response.json();
+          console.log(JSON.stringify({
+            http_ok: response.ok,
+            ok: data.ok,
+            provider: data.provider,
+            model: data.model,
+            reply: data.reply,
+            error: data.error
+          }, null, 2));
+          if (!response.ok || data.ok !== true || typeof data.reply !== "string" || !data.reply.trim()) {
+            throw new Error("SAMOEDRA chat test failed: " + String(data.error || response.status));
+          }
+          NODE
       - name: Test ChatGPT long-form script generation
         run: |
           node --input-type=module <<'NODE'
