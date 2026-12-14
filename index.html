@@ -73,7 +73,7 @@ footer{font-size:10px;padding:0 2px}
  <audio id="voice-player" controls style="display:none;width:100%"></audio>
  <a id="voice-download" download="samoedra-natural-voice.mp3" style="display:none">Unduh audio MP3</a>
 </div></details>
-<div class="quick-tools"><button type="button" id="animation-shortcut" class="tool-chip">✦ Animasi 2D</button></div>
+<div class="quick-tools"><button type="button" id="animation-shortcut" class="tool-chip">✦ Animasi 2D</button><button type="button" id="storyboard-shortcut" class="tool-chip">▤ Buat Storyboard</button></div>
 <form id="form"><textarea id="prompt" rows="1" placeholder="Ketik perintah untuk SAMOEDRA..." aria-label="Pesan"></textarea><button id="send" type="submit">Kirim</button></form>
 <footer><span>Perintah otomatis • Voice Over tersedia</span><a href="#" id="clear">Hapus chat</a></footer>
 </main>
@@ -81,7 +81,7 @@ footer{font-size:10px;padding:0 2px}
 const API="https://samoedra-animation-lab.nicksoas.workers.dev";
 const feed=document.querySelector("#feed"),form=document.querySelector("#form"),promptBox=document.querySelector("#prompt"),send=document.querySelector("#send"),statusEl=document.querySelector("#status"),modelSelect=document.querySelector("#model");
 const MODEL_KEY="samoedra_chat_model";const savedModel=localStorage.getItem(MODEL_KEY);if(savedModel&&[...modelSelect.options].some(o=>o.value===savedModel))modelSelect.value=savedModel;modelSelect.addEventListener("change",()=>{localStorage.setItem(MODEL_KEY,modelSelect.value);statusEl.textContent="Model diganti";});
-let latestVoiceUrl=null;let latestAnimation=null;let animationFrame=null;let messages=[];try{messages=JSON.parse(localStorage.getItem("samoedra_chat_history")||"[]");if(!Array.isArray(messages))messages=[]}catch{messages=[]}
+let latestVoiceUrl=null;let latestAnimation=null;let latestStoryboard=[];let animationFrame=null;let messages=[];try{messages=JSON.parse(localStorage.getItem("samoedra_chat_history")||"[]");if(!Array.isArray(messages))messages=[]}catch{messages=[]}
 function render(){
  if(animationFrame)cancelAnimationFrame(animationFrame);
  feed.innerHTML="";
@@ -230,6 +230,21 @@ async function generateVoice(){
 }
 voiceBtn.addEventListener("click",async()=>{try{await generateVoice()}catch(error){voiceStatus.textContent="Belum berhasil: "+error.message}});
 
+document.querySelector("#storyboard-shortcut").addEventListener("click",async()=>{
+ const narration=voiceText.value.trim();
+ if(!narration){statusEl.textContent="Buat Voice Over Gemini terlebih dahulu agar storyboard mengikuti naskah.";return}
+ const btn=document.querySelector("#storyboard-shortcut");btn.disabled=true;statusEl.textContent="AI sedang membagi narasi menjadi adegan...";
+ try{
+  const message="Buat animasi 2D storyboard dari naskah voice-over berikut. Pecah menjadi adegan berurutan yang mengikuti isi narasi. Tokoh utama Bagong, pertahankan desain khas Bagong secara konsisten. Setiap adegan memiliki aksi, ekspresi, pose, dan latar yang jelas. Naskah: "+narration;
+  const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"app-agent",model:modelSelect.value,message})});
+  const data=await readJsonResponse(response);if(!response.ok||!data.ok||data.action!=="generate_animation")throw new Error(data.error||data.reply||"AI belum menghasilkan storyboard.");
+  latestStoryboard=Array.isArray(data.scenes)?data.scenes:[];
+  latestAnimation={scenes:latestStoryboard};
+  messages.push({role:"assistant",content:"Storyboard berhasil dibuat dari naskah Voice Over Gemini. "+latestStoryboard.length+" adegan siap ditinjau."});
+  save();render();statusEl.textContent="Storyboard siap · "+latestStoryboard.length+" adegan";
+ }catch(error){statusEl.textContent="Storyboard gagal: "+error.message}
+ finally{btn.disabled=false}
+});
 document.querySelector("#animation-shortcut").addEventListener("click",()=>{
  promptBox.value="Buat animasi 2D dari cerita berikut:\n";
  promptBox.focus();
