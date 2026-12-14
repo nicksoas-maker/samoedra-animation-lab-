@@ -21,7 +21,7 @@ button:disabled{opacity:.45}footer{display:flex;justify-content:space-between;ga
 a{color:#a9c0ff}
 
 .animation-result{align-self:stretch;max-width:100%;background:#131f31;border:1px solid #344966;border-radius:14px;padding:10px;display:grid;gap:7px}
-.animation-result canvas{display:block;width:100%;height:auto;aspect-ratio:640/300;border-radius:10px;background:#17243a}
+.animation-result canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#17243a}
 .animation-caption,.animation-scene{margin:0;color:#aebbd0;font-size:11px;line-height:1.4}
 .animation-scene{color:#e4ebf8;font-size:12px}
 
@@ -91,7 +91,7 @@ function render(){
  if(latestAnimation){
   const card=document.createElement("div");card.className="animation-result";
   const heading=document.createElement("strong");heading.textContent="Pratinjau Animasi 2D";
-  const canvas=document.createElement("canvas");canvas.width=640;canvas.height=300;canvas.setAttribute("aria-label","Pratinjau animasi 2D bergerak");
+  const canvas=document.createElement("canvas");canvas.width=640;canvas.height=360;canvas.setAttribute("aria-label","Pratinjau animasi 2D bergerak");
   const caption=document.createElement("p");caption.className="animation-caption";caption.textContent=latestAnimation.scenes.length+" adegan · pratinjau gerak otomatis";
   const sceneText=document.createElement("p");sceneText.className="animation-scene";
   card.append(heading,canvas,caption,sceneText);feed.appendChild(card);startAnimationPreview(canvas,latestAnimation.scenes,sceneText);
@@ -99,54 +99,82 @@ function render(){
  feed.scrollTop=feed.scrollHeight;
 }
 function startAnimationPreview(canvas,scenes,caption){
- const ctx=canvas.getContext("2d"),total=scenes.reduce((n,s)=>n+(s.duration||4),0);
- const began=performance.now();
+ const ctx=canvas.getContext("2d"),cleanScenes=scenes.length?scenes:[{text:"Bagong bersiap",action:"idle",duration:4,objects:[],background:"field"}];
+ const total=cleanScenes.reduce((n,s)=>n+(Number(s.duration)||4),0),began=performance.now();
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  function frame(now){
   const elapsed=((now-began)/1000)%total;let cursor=0,index=0;
-  for(let i=0;i<scenes.length;i++){if(elapsed<cursor+scenes[i].duration){index=i;break}cursor+=scenes[i].duration}
-  const s=scenes[index],local=elapsed-cursor,t=local/(s.duration||4),w=canvas.width,h=canvas.height;
-  const night=s.background==="night",nature=s.background==="nature";
-  const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,night?"#101a38":nature?"#8bc8dc":"#75bce8");sky.addColorStop(1,night?"#34415d":"#e0edc9");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+  for(let i=0;i<cleanScenes.length;i++){if(elapsed<cursor+(Number(cleanScenes[i].duration)||4)){index=i;break}cursor+=Number(cleanScenes[i].duration)||4}
+  const s=cleanScenes[index],duration=Number(s.duration)||4,t=clamp((elapsed-cursor)/duration,0,1),w=canvas.width,h=canvas.height;
+  const night=s.background==="night",nature=s.background==="nature",has=name=>Array.isArray(s.objects)&&s.objects.includes(name);
+  const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,night?"#101a38":nature?"#83c5df":"#78bce8");sky.addColorStop(1,night?"#34415d":"#e5edce");ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
   ctx.fillStyle=night?"#f5e7ae":"#ffe49a";ctx.beginPath();ctx.arc(night?520:540,65,night?22:30,0,Math.PI*2);ctx.fill();
-  if(night){ctx.fillStyle="#fff";for(let i=0;i<24;i++){ctx.globalAlpha=.35+(i%3)*.2;ctx.fillRect((i*83)%w,(i*47)%135,3,3)}ctx.globalAlpha=1}
-  ctx.fillStyle=night?"#263c42":nature?"#5b9b67":"#8bbd73";ctx.beginPath();ctx.moveTo(0,220);ctx.quadraticCurveTo(150,145,300,220);ctx.quadraticCurveTo(470,145,640,210);ctx.lineTo(640,300);ctx.lineTo(0,300);ctx.fill();
-  ctx.fillStyle=night?"#304c3d":"#6eaa58";ctx.fillRect(0,245,w,55);
-  const has=(name)=>s.objects?.includes(name);
-  if(has("tree")||nature){for(let x of [90,565]){ctx.fillStyle="#694b35";ctx.fillRect(x-8,185,16,65);ctx.fillStyle="#347b4b";ctx.beginPath();ctx.arc(x,170,35,0,Math.PI*2);ctx.fill()}}
-  if(has("house")){ctx.fillStyle="#d6b58b";ctx.fillRect(440,190,95,65);ctx.fillStyle="#7c5142";ctx.beginPath();ctx.moveTo(425,192);ctx.lineTo(488,145);ctx.lineTo(550,192);ctx.fill()}
-  if(has("water")){ctx.fillStyle="#65b6d3";ctx.fillRect(0,265,w,35)}
-  if(has("flower")){for(let x=140;x<550;x+=65){ctx.strokeStyle="#347b43";ctx.beginPath();ctx.moveTo(x,270);ctx.lineTo(x,245);ctx.stroke();ctx.fillStyle="#f3b6d0";ctx.beginPath();ctx.arc(x,242,6,0,Math.PI*2);ctx.fill()}}
-  const dir=s.direction===-1?-1:1,move=(s.action==="walk"||s.action==="run"||s.action==="crawl")?Math.sin(t*Math.PI*2)*(s.action==="run"?30:17):0;
-  const jump=s.action==="jump"||s.action==="fly"?Math.abs(Math.sin(t*Math.PI))*55:s.action==="fall"?t*45:0;
-  const x=320+dir*move,y=235-jump+(s.action==="sit"?7:0);
-  ctx.save();ctx.translate(x,y);ctx.scale(dir,1);
-  const swing=Math.sin(t*Math.PI*4)*10,skin="#bd805d",ink="#382820";
-  // Kaki pendek dan sandal: proporsi Bagong sengaja pendek dan berisi.
-  ctx.lineCap="round";ctx.strokeStyle=ink;ctx.lineWidth=10;
-  ctx.beginPath();ctx.moveTo(-12,-22);ctx.lineTo(-14+swing*.35,-7);ctx.moveTo(12,-22);ctx.lineTo(14-swing*.35,-7);ctx.stroke();
-  ctx.fillStyle="#30251f";ctx.beginPath();ctx.ellipse(-16,-5,10,5,0,0,Math.PI*2);ctx.ellipse(16,-5,10,5,0,0,Math.PI*2);ctx.fill();
-  // Lengan bergerak di belakang badan.
-  ctx.strokeStyle=skin;ctx.lineWidth=11;ctx.beginPath();
-  ctx.moveTo(-25,-66);ctx.quadraticCurveTo(-42,-54,-34+(s.action==="wave"?Math.sin(t*8)*5:0),-38);
-  ctx.moveTo(25,-66);ctx.quadraticCurveTo(42,-55,34,-39);ctx.stroke();
-  // Tubuh sangat gemuk dengan perut bulat menonjol.
-  ctx.fillStyle="#9b563b";ctx.beginPath();ctx.ellipse(0,-48,34,38,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#d6b47c";ctx.beginPath();ctx.ellipse(0,-45,30,32,0,0,Math.PI*2);ctx.fill();
-  // Motif batik sederhana yang konsisten pada baju.
-  ctx.save();ctx.beginPath();ctx.ellipse(0,-48,32,36,0,0,Math.PI*2);ctx.clip();
-  ctx.strokeStyle="#70432e";ctx.lineWidth=2;
-  for(let yy=-76;yy<-16;yy+=12)for(let xx=-30;xx<32;xx+=12){ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+5,yy+5);ctx.lineTo(xx+10,yy);ctx.stroke()}
-  ctx.restore();
-  ctx.strokeStyle="#70432e";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-24,-70);ctx.lineTo(24,-70);ctx.stroke();
-  // Kepala besar, pipi tembam, hidung khas, dan rambut kuncung.
-  ctx.fillStyle=skin;ctx.beginPath();ctx.arc(0,-100,25,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#d99b75";ctx.beginPath();ctx.arc(-19,-91,10,0,Math.PI*2);ctx.arc(19,-91,10,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle=ink;ctx.beginPath();ctx.arc(-9,-105,2.5,0,Math.PI*2);ctx.arc(9,-105,2.5,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#a95f48";ctx.beginPath();ctx.ellipse(0,-94,8,6,0,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle="#63392f";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-87,7,.15,Math.PI-.15);ctx.stroke();
-  ctx.fillStyle="#30231e";ctx.beginPath();ctx.arc(0,-122,9,Math.PI,Math.PI*2);ctx.fill();ctx.moveTo(0,-129);ctx.quadraticCurveTo(-7,-143,2,-145);ctx.quadraticCurveTo(10,-140,5,-128);ctx.fill();
-  ctx.restore();
-  caption.textContent="Adegan "+(index+1)+"/"+scenes.length+": "+s.text;
+  if(night){ctx.fillStyle="#fff";for(let i=0;i<34;i++){ctx.globalAlpha=.35+(i%3)*.18;ctx.fillRect((i*83)%w,(i*47)%175,2.5,2.5)}ctx.globalAlpha=1}
+  // Awan bergerak perlahan agar latar terasa hidup.
+  ctx.fillStyle=night?"rgba(160,177,207,.18)":"rgba(255,255,255,.48)";
+  for(let i=0;i<3;i++){const cx=((i*245+elapsed*8)%(w+100))-45,cy=68+i*24;ctx.beginPath();ctx.arc(cx,cy,17,0,Math.PI*2);ctx.arc(cx+19,cy-7,22,0,Math.PI*2);ctx.arc(cx+42,cy,16,0,Math.PI*2);ctx.fill()}
+  // Bukit berlapis dan tanah.
+  ctx.fillStyle=night?"#263c42":nature?"#5b9b67":"#8bbd73";ctx.beginPath();ctx.moveTo(0,245);ctx.quadraticCurveTo(150,160,300,238);ctx.quadraticCurveTo(470,155,640,225);ctx.lineTo(640,360);ctx.lineTo(0,360);ctx.fill();
+  ctx.fillStyle=night?"#304c3d":"#6eaa58";ctx.fillRect(0,300,w,60);
+  // Objek latar dengan sedikit gerak lingkungan.
+  if(has("tree")||nature){for(const x of [88,565]){ctx.fillStyle="#694b35";ctx.fillRect(x-9,205,18,98);ctx.fillStyle=night?"#244d43":"#347b4b";ctx.beginPath();ctx.arc(x,190+Math.sin(elapsed*1.5)*2,39,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(x-22,205,25,0,Math.PI*2);ctx.arc(x+22,205,25,0,Math.PI*2);ctx.fill()}}
+  if(has("house")){ctx.fillStyle="#d6b58b";ctx.fillRect(438,225,100,78);ctx.fillStyle="#7c5142";ctx.beginPath();ctx.moveTo(420,228);ctx.lineTo(488,172);ctx.lineTo(556,228);ctx.fill();ctx.fillStyle="#654638";ctx.fillRect(477,260,23,43);ctx.fillRect(448,242,18,20);ctx.fillRect(510,242,18,20)}
+  if(has("mountain")){ctx.fillStyle=night?"#283b58":"#7895a0";ctx.beginPath();ctx.moveTo(310,245);ctx.lineTo(430,92);ctx.lineTo(555,245);ctx.fill();ctx.fillStyle="#e3e8e2";ctx.beginPath();ctx.moveTo(405,124);ctx.lineTo(430,92);ctx.lineTo(456,125);ctx.lineTo(438,118);ctx.lineTo(426,132);ctx.fill()}
+  if(has("water")){ctx.fillStyle="#65b6d3";ctx.fillRect(0,310,w,50);ctx.strokeStyle="rgba(255,255,255,.45)";for(let x=0;x<w;x+=65){ctx.beginPath();ctx.moveTo(x+(elapsed*18)%65,324);ctx.lineTo(x+25+(elapsed*18)%65,324);ctx.stroke()}}
+  if(has("bridge")){ctx.fillStyle="#8a6242";ctx.fillRect(80,292,210,9);ctx.strokeStyle="#69452f";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(90,291);ctx.quadraticCurveTo(185,250,280,291);ctx.stroke()}
+  if(has("rock")){ctx.fillStyle="#777d7a";ctx.beginPath();ctx.ellipse(180,298,30,18,-.2,0,Math.PI*2);ctx.fill()}
+  if(has("flower")){for(let x=55;x<610;x+=65){ctx.strokeStyle="#347b43";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,320);ctx.lineTo(x,292);ctx.stroke();ctx.fillStyle="#f3b6d0";ctx.beginPath();for(let p=0;p<5;p++){const a=p*Math.PI*2/5;ctx.arc(x+Math.cos(a)*6,286+Math.sin(a)*6,5,0,Math.PI*2)}ctx.fill()}}
+  if(has("bird")){ctx.strokeStyle="#283d42";ctx.lineWidth=2;for(let i=0;i<3;i++){const bx=390+i*28+Math.sin(elapsed*2+i)*5,by=115+i*12;ctx.beginPath();ctx.arc(bx,by,8,Math.PI,Math.PI*2);ctx.arc(bx+15,by,8,Math.PI,Math.PI*2);ctx.stroke()}}
+  // Setiap aksi punya gerak dan pose berbeda, bukan hanya goyangan yang sama.
+  const action=s.action||"idle",dir=s.direction===-1?-1:1;
+  const traveling=action==="walk"||action==="run"||action==="crawl";
+  const progress=action==="walk"||action==="run"?t:0;
+  const x=traveling?clamp(135+progress*350,135,505):320;
+  const bob=action==="walk"?Math.abs(Math.sin(t*Math.PI*6))*4:action==="run"?Math.abs(Math.sin(t*Math.PI*8))*9:Math.sin(elapsed*2)*1.5;
+  const jump=action==="jump"||action==="fly"?Math.sin(t*Math.PI)*72:action==="fall"?t*32:0;
+  const crouch=action==="crawl"?17:action==="sit"?19:0;
+  const bodyY=300-5-bob-jump+crouch;
+  const swing=traveling?Math.sin(t*Math.PI*6)*(action==="run"?17:11):Math.sin(elapsed*2)*2;
+  const wave=action==="wave"?Math.sin(t*Math.PI*5)*.65:0;
+  const surprise=action==="dodge"||action==="fall"||(/terkejut|kaget|takut|heran/i.test(s.text||""));
+  const talking=action==="talk"||(/berbicara|berkata|menjawab|bercerita/i.test(s.text||""));
+  const headTurn=action==="look"?Math.sin(t*Math.PI)*.28:surprise?-.12:0;
+  ctx.save();ctx.translate(x,bodyY);ctx.scale(dir,1);
+  const skin="#bd805d",ink="#382820";
+  // Bayangan karakter.
+  ctx.fillStyle="rgba(20,30,25,.25)";ctx.beginPath();ctx.ellipse(0,3,45,9,0,0,Math.PI*2);ctx.fill();
+  // Kaki pendek dan sandal; langkah bergantian mengikuti aksi.
+  ctx.lineCap="round";ctx.strokeStyle=ink;ctx.lineWidth=11;ctx.beginPath();
+  const legA=traveling?Math.sin(t*Math.PI*6)*12:action==="jump"||action==="fly"?-8:0;
+  ctx.moveTo(-12,-24);ctx.lineTo(-14+legA,-7);ctx.moveTo(12,-24);ctx.lineTo(14-legA,-7);ctx.stroke();
+  ctx.fillStyle="#30251f";ctx.beginPath();ctx.ellipse(-16+legA,-5,11,5,0,0,Math.PI*2);ctx.ellipse(16-legA,-5,11,5,0,0,Math.PI*2);ctx.fill();
+  // Lengan: melambai, berbicara, berjalan, dan terkejut punya pose masing-masing.
+  ctx.strokeStyle=skin;ctx.lineWidth=12;ctx.lineCap="round";ctx.beginPath();
+  const leftHand=action==="wave"?-86+wave*20:surprise?-88:talking?-60+Math.sin(elapsed*5)*8:-38+swing*.45;
+  const rightHand=action==="wave"?-38:surprise?-88:talking?-75-Math.sin(elapsed*5)*8:-38-swing*.45;
+  ctx.moveTo(-26,-69);ctx.quadraticCurveTo(-48,leftHand+12,-35,leftHand);
+  ctx.moveTo(26,-69);ctx.quadraticCurveTo(48,rightHand+12,35,rightHand);ctx.stroke();
+  // Badan pendek, bulat, dan perut menonjol.
+  ctx.fillStyle="#9b563b";ctx.beginPath();ctx.ellipse(0,-51,37,42,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#d6b47c";ctx.beginPath();ctx.ellipse(0,-48,32,36,0,0,Math.PI*2);ctx.fill();
+  ctx.save();ctx.beginPath();ctx.ellipse(0,-51,35,40,0,0,Math.PI*2);ctx.clip();ctx.strokeStyle="#70432e";ctx.lineWidth=2;
+  for(let yy=-84;yy<-15;yy+=12)for(let xx=-34;xx<36;xx+=12){ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+5,yy+5);ctx.lineTo(xx+10,yy);ctx.stroke()}ctx.restore();
+  ctx.strokeStyle="#70432e";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-25,-75);ctx.lineTo(25,-75);ctx.stroke();
+  // Kepala, pipi, hidung dan kuncung Bagong tetap konsisten.
+  ctx.save();ctx.translate(0,-106);ctx.rotate(headTurn);
+  ctx.fillStyle=skin;ctx.beginPath();ctx.arc(0,0,27,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#d99b75";ctx.beginPath();ctx.arc(-20,10,11,0,Math.PI*2);ctx.arc(20,10,11,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=ink;ctx.beginPath();
+  if(surprise){ctx.arc(-10,-5,4,0,Math.PI*2);ctx.arc(10,-5,4,0,Math.PI*2)}
+  else{ctx.arc(-10,-5,2.7,0,Math.PI*2);ctx.arc(10,-5,2.7,0,Math.PI*2)}ctx.fill();
+  ctx.fillStyle="#a95f48";ctx.beginPath();ctx.ellipse(0,6,surprise?10:8,surprise?9:6,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#63392f";ctx.lineWidth=2;ctx.beginPath();
+  if(talking){const mouth=Math.abs(Math.sin(elapsed*8))*5+2;ctx.ellipse(0,17,5,mouth,0,0,Math.PI*2)}
+  else if(surprise){ctx.ellipse(0,18,5,7,0,0,Math.PI*2)}
+  else ctx.arc(0,17,7,.15,Math.PI-.15);ctx.stroke();
+  ctx.fillStyle="#30231e";ctx.beginPath();ctx.arc(0,-24,9,Math.PI,Math.PI*2);ctx.fill();ctx.moveTo(0,-31);ctx.quadraticCurveTo(-7,-45,2,-47);ctx.quadraticCurveTo(10,-42,5,-30);ctx.fill();
+  ctx.restore();ctx.restore();
+  caption.textContent="Adegan "+(index+1)+"/"+cleanScenes.length+" · "+action+" · "+s.text;
   animationFrame=requestAnimationFrame(frame);
  }
  animationFrame=requestAnimationFrame(frame);
