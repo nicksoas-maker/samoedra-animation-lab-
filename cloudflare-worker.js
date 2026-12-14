@@ -73,7 +73,7 @@ if(action==="chat"){
   try{
    const out=await env.AI.run(model,{messages:[{role:"system",content:system},...messages],temperature:0.65,max_tokens:1200});
    const reply=String(out?.response||out?.output_text||"").trim();
-   if(reply)return json({ok:true,reply,provider:"Cloudflare Workers AI",model,model_name:model==="@cf/meta/llama-3.3-70b-instruct-fp8-fast"?"Llama 3.3 · 70B":model==="@cf/meta/llama-3.1-8b-instruct-fast"?"Llama 3.1 · 8B":"Qwen 2.5 · 7B"});
+   if(reply)return json({ok:true,reply,provider:"Cloudflare Workers AI",model,model_name:model==="@cf/meta/llama-3.3-70b-instruct-fp8-fast"?"Llama 3.3 · 70B":model==="@cf/meta/llama-3.1-8b-instruct-fast"?"Llama 3.1 · 8B":model});
    lastError=model+": respons kosong";
   }catch(e){lastError=model+": "+String(e?.message||e)}
  }
