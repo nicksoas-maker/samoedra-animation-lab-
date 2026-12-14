@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10131c"><title>Samoedra AI</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar"><div class="brand"><span class="mark">S</span><div><b>SAMOEDRA</b><small>AI CHAT</small></div></div>
+<button id="newChat" class="new-chat">＋ Chat baru</button><div class="history-title">RIWAYAT</div><div id="history" class="history"></div>
+<div class="side-bottom"><button id="settingsBtn" class="quiet">⚙ Pengaturan koneksi</button><small>Versi Chat Edition 2.0</small></div></aside>
+<main class="main"><header><button id="menuBtn" class="mobile-menu">☰</button><div><b>Samoedra AI</b><small id="status">Belum terhubung</small></div><select id="provider" aria-label="Pilih model"><option value="openai">ChatGPT</option><option value="anthropic">Claude</option><option value="gemini">Gemini</option></select></header>
+<section id="messages" class="messages"><div class="welcome"><div class="welcome-mark">S</div><h1>Ada yang bisa saya bantu?</h1><p>Mulai percakapan dengan Samoedra AI.</p><div class="suggestions"><button>Jelaskan sesuatu dengan sederhana</button><button>Bantu saya menulis ide</button><button>Buat rencana langkah demi langkah</button></div></div></section>
+<form id="chatForm" class="composer"><textarea id="prompt" rows="1" placeholder="Kirim pesan ke Samoedra..." required></textarea><button id="send" type="submit" aria-label="Kirim">➤</button><small>AI dapat membuat kesalahan. Periksa informasi penting.</small></form></main>
+</div>
+<dialog id="settings"><form method="dialog" class="settings-card"><div class="settings-head"><h2>Pengaturan koneksi</h2><button class="quiet" value="cancel">✕</button></div><label>Alamat Cloudflare Worker API</label><input id="endpoint" type="url" placeholder="https://nama-worker.nama-akun.workers.dev"><p>Masukkan alamat Worker. Kunci API AI disimpan sebagai Secret di Cloudflare, bukan di sini.</p><div class="settings-actions"><button id="saveSettings" type="button">Simpan alamat</button><button class="quiet" value="cancel">Tutup</button></div></form></dialog>
+<script src="app.js"></script>
+</body></html>
