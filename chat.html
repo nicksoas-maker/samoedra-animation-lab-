@@ -33,12 +33,12 @@ const feed=document.querySelector("#feed"),form=document.querySelector("#form"),
 let messages=[];try{messages=JSON.parse(localStorage.getItem("samoedra_chat_history")||"[]");if(!Array.isArray(messages))messages=[]}catch{messages=[]}
 function render(){feed.innerHTML="";if(!messages.length){feed.innerHTML='<div class="welcome"><strong>Halo, saya SAMOEDRA.</strong>Tanyakan apa saja. Percakapan ini menggunakan AI tanpa kredit OpenAI.</div>';return}
  for(const m of messages){const el=document.createElement("div");el.className="msg "+(m.role==="user"?"user":"assistant");el.textContent=m.content;feed.appendChild(el)}feed.scrollTop=feed.scrollHeight}
-function save(){localStorage.setItem("samoedra_chat_history",JSON.stringify(messages.slice(-40)))}
+function save(){try{localStorage.setItem("samoedra_chat_history",JSON.stringify(messages.slice(-40)))}catch{statusEl.textContent="Riwayat tidak dapat disimpan"}}
 render();
 form.addEventListener("submit",async e=>{e.preventDefault();const text=promptBox.value.trim();if(!text||send.disabled)return;messages.push({role:"user",content:text});promptBox.value="";render();save();send.disabled=true;statusEl.textContent="Berpikir…";
  const thinking=document.createElement("div");thinking.className="msg assistant";thinking.textContent="SAMOEDRA sedang menyiapkan jawaban…";feed.appendChild(thinking);feed.scrollTop=feed.scrollHeight;
  try{const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"chat",messages:messages.slice(-16)})});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"Server AI gagal merespons.");messages.push({role:"assistant",content:data.reply});save();statusEl.textContent="Terhubung · "+(data.model||"AI");}
- catch(err){messages.pop();statusEl.textContent="Koneksi bermasalah";messages.push({role:"assistant",content:"Maaf, pesan belum berhasil diproses. "+err.message+"\n\nPastikan Cloudflare Worker sudah di-deploy dengan endpoint chat terbaru."});}
+ catch(err){statusEl.textContent="Koneksi bermasalah";messages.push({role:"assistant",content:"Maaf, SAMOEDRA belum bisa menjawab: "+err.message+"\nPesan Anda tetap tersimpan. Silakan coba kirim ulang."});}
  render();send.disabled=false;promptBox.focus();
 });
 promptBox.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
