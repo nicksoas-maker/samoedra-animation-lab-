@@ -1,4 +1,4 @@
-name: Samoedra 2.0 foundation checks
+name: Samoedra Chat checks
 on:
   push:
     branches: [samoedra-2.0-hybrid]
@@ -18,13 +18,16 @@ jobs:
           node-version: 22
       - name: Check JavaScript syntax
         run: |
-          node --check v2/engine.js
+          node --check v2/chat/app.js
+          node --check v2/chat/worker.js
           node --check v2/app.js
-      - name: Check required app files
+          node --check v2/engine.js
+      - name: Check chat application files
         run: |
-          test -s v2/index.html
-          test -s v2/style.css
-          test -s v2/README.md
-          grep -q 'engine.js' v2/index.html
-          grep -q 'app.js' v2/index.html
-          echo "Samoedra 2.0 foundation files are present."
+          test -s v2/chat/index.html
+          test -s v2/chat/style.css
+          test -s v2/chat/app.js
+          test -s v2/chat/worker.js
+          test -s v2/chat/README.md
+          grep -q 'app.js' v2/chat/index.html
+          echo "Samoedra Chat files are present."
