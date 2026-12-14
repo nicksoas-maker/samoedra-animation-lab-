@@ -16,16 +16,16 @@ export default{async fetch(request,env){if(request.method==="OPTIONS")return new
 if(action==="app-agent"){
  const message=String(input.message||"").trim().slice(0,5000);if(!message)return json({error:"Perintah masih kosong."},400);
  // Jalur eksekusi deterministik untuk perintah Voice Over: tidak bergantung pada model yang harus menebak JSON.
- const voiceIntent=/voice[\\s-]?over|buat\\s+audio|jadikan\\s+audio|ubah\\s+(?:naskah|teks).*suara|bacakan|narasikan/i.test(message);
+ const voiceIntent=/voice[\s-]?over|buat\s+audio|jadikan\s+audio|ubah\s+(?:naskah|teks).*suara|bacakan|narasikan/i.test(message);
  if(voiceIntent){
-  const label=message.match(/(?:naskah|teks|script)\\s*[:：]\\s*/i);
+  const label=message.match(/(?:naskah(?:\\s+ini)?|teks(?:\\s+ini)?|script)\\s*[:：]\\s*/i);
   let script=label?message.slice(label.index+label[0].length).trim():"";
   if(!script){
-   script=message.replace(/^(?:tolong\\s*)?(?:buatkan?|bikin|hasilkan|generate)\\s+(?:sebuah\\s+)?(?:voice[\\s-]?over|audio|narasi)(?:\\s+dari\\s+naskah\\s+ini)?[.!\\s-]*/i,"").trim();
+   script=message.replace(/^(?:tolong\s*)?(?:buatkan?|bikin|hasilkan|generate)\s+(?:sebuah\s+)?(?:voice[\s-]?over|audio|narasi)(?:\s+dari\s+naskah\s+ini)?[.!\s-]*/i,"").trim();
   }
   script=script.replace(/^["'“”]+|["'“”]+$/g,"").trim();
   if(!script||script.length<20)return json({ok:true,action:"chat",reply:"Siap. Kirim naskahnya setelah kata 'Naskah:'; nanti saya langsung buatkan audionya."});
-  const male=/suara\\s+(?:pria|laki-laki)|cowok|male/i.test(message);
+  const male=/suara\s+(?:pria|laki-laki)|cowok|male/i.test(message);
   const style=/misteri|mencekam|horor|seram/i.test(message)?"Speak Indonesian with a subtle authentic Klaten accent, calm, deep, restrained and suspenseful, with deliberate pauses.":/dokumenter|documentary/i.test(message)?"Speak Indonesian with a subtle authentic Klaten accent, confident documentary narrator, clear emphasis and measured pacing.":/santai|ramah|percakapan/i.test(message)?"Speak Indonesian with a subtle authentic Klaten accent, warm, friendly, expressive and conversational.":"Natural Indonesian speech with a subtle, authentic Klaten Central Javanese accent. Warm, relaxed, lightly medok but not exaggerated. Conversational pacing, varied intonation, natural pauses and clear pronunciation.";
   return json({ok:true,action:"generate_voice",text:script,voice_name:male?"Puck":"Kore",style,provider:"SAMOEDRA AI Core",execution:"direct"});
  }
@@ -35,7 +35,7 @@ if(action==="app-agent"){
  let last="";
  for(const model of models){try{
   const out=await env.AI.run(model,{messages:[{role:"system",content:system},{role:"user",content:message}],temperature:0,max_tokens:500,response_format:{type:"json_object"}});
-  const plan=JSON.parse(String(out?.response||out?.output_text||"").trim().replace(/^\x60{3}(?:json)?\\s*/i,"").replace(/\\s*\x60{3}$/,""));
+  const plan=JSON.parse(String(out?.response||out?.output_text||"").trim().replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,""));
   return json({ok:true,action:"chat",reply:String(plan.reply||"Saya siap membantu."),provider:"SAMOEDRA AI Core",model});
  }catch(e){last=String(e?.message||e)}}
  return json({error:"AI Core gagal memahami perintah. "+last},502);
