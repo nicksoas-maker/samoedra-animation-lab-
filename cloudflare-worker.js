@@ -134,7 +134,7 @@ if(action==="animation-plan"){
  if(!scenes.length)throw Error("AI belum menghasilkan adegan.");
  return json({ok:true,provider:"Cloudflare Workers AI",model,scenes});
 }
-if(action==="health-check"){const services={workers_ai:{configured:Boolean(env.AI),provider:"Cloudflare Workers AI",models:["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast"]},openai:{configured:Boolean(env.OPENAI_API_KEY),model:env.OPENAI_TEXT_MODEL||"gpt-4o-mini",purpose:"optional image and voice features"},gemini_tts:{configured:Boolean(env.GEMINI_API_KEY),provider:"Google Gemini TTS",model:env.GEMINI_TTS_MODEL||"gemini-2.5-flash-preview-tts"},elevenlabs:{configured:Boolean(env.ELEVENLABS_API_KEY)},javanese_tts:{configured:Boolean(env.JAVANESE_TTS_URL),provider:"self-hosted open-source endpoint"},image:{configured:Boolean(env.OPENAI_API_KEY),model:env.OPENAI_IMAGE_MODEL||"gpt-image-1"}};return json({ok:services.workers_ai.configured,provider:"Cloudflare Workers AI",services},services.workers_ai.configured?200:503)}
+if(action==="health-check"){const services={workers_ai:{configured:Boolean(env.AI),provider:"Cloudflare Workers AI",models:["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast"]},openai:{configured:Boolean(env.OPENAI_API_KEY),model:env.OPENAI_TEXT_MODEL||"gpt-4o-mini",purpose:"optional image and voice features"},gemini_tts:{configured:Boolean(env.GEMINI_API_KEY),provider:"Google Gemini TTS",model:env.GEMINI_TTS_MODEL||"gemini-2.5-flash-preview-tts"},elevenlabs:{configured:Boolean(env.ELEVENLABS_API_KEY)},javanese_tts:{configured:Boolean(env.JAVANESE_TTS_URL),provider:"self-hosted open-source endpoint"},image:{configured:Boolean(env.AI)||Boolean(env.OPENAI_API_KEY),provider:env.AI?"Cloudflare Workers AI (primary), OpenAI (optional fallback)":"OpenAI (optional)",model:env.AI?"@cf/black-forest-labs/flux-1-schnell":env.OPENAI_IMAGE_MODEL||"gpt-image-1",free_quota_route:Boolean(env.AI)}};return json({ok:services.workers_ai.configured,provider:"Cloudflare Workers AI",services},services.workers_ai.configured?200:503)}
 if(action==="generate-javanese-voice"){
  const text=String(input.text||"").trim();
  if(!text)return json({error:"Naskah voice-over kosong."},400);
@@ -216,12 +216,28 @@ if(action==="generate-elevenlabs-voice"){
 if(action==="generate-image"){
  const prompt=String(input.prompt||"").trim().slice(0,1800);if(!prompt)return json({error:"Prompt visual kosong."},400);
  const ratio=["9:16","16:9","1:1"].includes(input.aspect_ratio)?input.aspect_ratio:"9:16";const imageSize=ratio==="16:9"?"1536x1024":ratio==="1:1"?"1024x1024":"1024x1536";const imageWidth=ratio==="16:9"?1365:768;const imageHeight=ratio==="1:1"?768:ratio==="16:9"?768:1365;
- if(!env.OPENAI_API_KEY)return json({error:"Secret OPENAI_API_KEY belum dipasang di Cloudflare Worker."},503);
- const model=env.OPENAI_IMAGE_MODEL||"gpt-image-1";
- const ir=await fetch("https://api.openai.com/v1/images/generations",{method:"POST",headers:{"Authorization":"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},signal:AbortSignal.timeout(90000),body:JSON.stringify({model,prompt:prompt+" Create one cinematic "+ratio+" still image. No lettering, subtitles, logos, or watermark.",size:imageSize,quality:"medium",n:1})});
- const id=await ir.json();const imageData=id.data?.[0]?.b64_json;
- if(ir.ok&&imageData)return json({image_base64:imageData,mime_type:"image/png",model,provider:"OpenAI"});
- const openaiImageError=id.error?.message||"OpenAI image generation failed (HTTP "+ir.status+").";
+ let cloudflareImageError="Workers AI image model belum tersedia.";
+ // Gunakan FLUX.1 schnell melalui binding AI terlebih dahulu: tidak perlu API key tambahan.
+ if(env.AI){
+  try{
+   const ratioHint=ratio==="16:9"?"wide horizontal 16:9 landscape composition":ratio==="1:1"?"balanced square 1:1 composition":"vertical portrait 9:16 composition";
+   const fluxPrompt=(prompt+". Compose as a "+ratioHint+". Cinematic, detailed, natural lighting. No lettering, subtitles, logos, or watermark.").slice(0,2048);
+   const flux=await env.AI.run("@cf/black-forest-labs/flux-1-schnell",{prompt:fluxPrompt,steps:4});
+   const fluxImage=String(flux?.image||"");
+   if(fluxImage)return json({image_base64:fluxImage,mime_type:"image/jpeg",model:"@cf/black-forest-labs/flux-1-schnell",provider:"Cloudflare Workers AI",quota_note:"Menggunakan kuota Workers AI akun Cloudflare."});
+   cloudflareImageError="FLUX.1 schnell tidak mengembalikan data gambar.";
+  }catch(error){cloudflareImageError=String(error?.message||error).slice(0,300)}
+ }
+ let openaiImageError="OPENAI_API_KEY tidak dipasang; lewati provider berbayar.";
+ if(env.OPENAI_API_KEY){
+  const model=env.OPENAI_IMAGE_MODEL||"gpt-image-1";
+  try{
+   const ir=await fetch("https://api.openai.com/v1/images/generations",{method:"POST",headers:{"Authorization":"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},signal:AbortSignal.timeout(90000),body:JSON.stringify({model,prompt:prompt+" Create one cinematic "+ratio+" still image. No lettering, subtitles, logos, or watermark.",size:imageSize,quality:"medium",n:1})});
+   const id=await ir.json();const imageData=id.data?.[0]?.b64_json;
+   if(ir.ok&&imageData)return json({image_base64:imageData,mime_type:"image/png",model,provider:"OpenAI"});
+   openaiImageError=id.error?.message||"OpenAI image generation failed (HTTP "+ir.status+").";
+  }catch(error){openaiImageError=String(error?.message||error).slice(0,300)}
+ }
  // OpenAI image quota is not included in every free tier. Try public image endpoints as a no-key fallback.
  let fallbackError="No public image provider returned an image.";
  const promptPath=encodeURIComponent(prompt+" cinematic "+ratio+" composition, detailed scene, no text, no watermark");
@@ -236,7 +252,7 @@ if(action==="generate-image"){
  else if(/hutan|forest|gunung|mountain|pohon|tree|alam|nature/.test(subject)){artwork='<circle cx="575" cy="330" r="105" fill="#ffe5a1" opacity=".9"/><path d="M0 760 L180 430 L360 760Z" fill="#536c83"/><path d="M220 800 L490 390 L760 800Z" fill="#354e69"/><path d="M0 900 L250 620 L520 900Z" fill="#263f54"/><path d="M0 900 Q180 820 360 900 T768 890 V1365 H0Z" fill="#102e35"/><g fill="#0b252b"><path d="M120 1040 l70 -190 70 190 h-45 v90 h-50 v-90z"/><path d="M550 1060 l80 -220 80 220 h-52 v100 h-56 v-100z"/></g>'}
  else{artwork='<circle cx="590" cy="340" r="120" fill="#ffd79a" opacity=".9"/><path d="M0 780 Q190 520 360 760 T768 700 V1365 H0Z" fill="#344e70"/><path d="M0 930 Q220 690 430 910 T768 870 V1365 H0Z" fill="#1c3853"/><path d="M0 1090 Q200 890 410 1080 T768 1030 V1365 H0Z" fill="#0b2238"/>'}
  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+imageWidth+'" height="'+imageHeight+'" viewBox="0 0 768 1365" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#07172d"/><stop offset=".55" stop-color="#1b5270"/><stop offset="1" stop-color="#030b18"/></linearGradient><radialGradient id="planet"><stop stop-color="#f5d7ff"/><stop offset=".6" stop-color="#9876ce"/><stop offset="1" stop-color="#443a83"/></radialGradient><filter id="glow"><feGaussianBlur stdDeviation="24"/></filter></defs><rect width="768" height="1365" fill="url(#bg)"/><circle cx="380" cy="480" r="230" fill="#79d9ef" opacity=".12" filter="url(#glow)"/>'+artwork+'<rect y="0" width="768" height="1365" fill="none" stroke="#b8e8ff" stroke-opacity=".15" stroke-width="8"/></svg>';
- return json({image_base64:btoa(svg),mime_type:"image/svg+xml",model:"built-in-vector-fallback",provider:"Built-in vector fallback",note:"Gambar AI tidak tersedia pada kuota akun; ilustrasi vektor lokal digunakan."});
+ return json({image_base64:btoa(svg),mime_type:"image/svg+xml",model:"built-in-vector-fallback",provider:"Built-in vector fallback",note:"Model AI utama dan fallback gambar eksternal tidak tersedia. Ilustrasi vektor lokal digunakan.",diagnostics:{cloudflare:cloudflareImageError,openai:openaiImageError,fallback:fallbackError}});
 }
 
 if(action==="research-opportunities"){
