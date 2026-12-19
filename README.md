@@ -1,6 +1,11 @@
-# SAMOEDRA — Autonomous AI Agent
+# NEXUS — AI Brain & Autonomous Agent
 
-Samoedra is a mobile-first AI agent workspace. The user gives a task in natural language; the Cloudflare Worker agent inspects the repository, loads relevant reusable skills, chooses tools, reads source files, writes changes to GitHub, and reports its activity.
+NEXUS is a mobile-first AI agent workspace. The user gives a task in natural language; the Cloudflare Worker agent inspects the repository, loads relevant reusable skills, chooses tools, reads source files, writes changes to GitHub, and reports its activity.
+
+## App identity
+- Product name: NEXUS
+- Positioning: AI Brain & Autonomous Agent
+- Tagline: Think. Connect. Execute.
 
 ## App
 - Web: https://nicksoas-maker.github.io/samoedra-animation-lab-/
