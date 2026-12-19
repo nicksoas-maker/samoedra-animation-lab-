@@ -62,10 +62,72 @@ footer{font-size:10px;padding:0 2px}
 .agent-output{display:grid;gap:7px;margin-top:9px}
 .agent-step{padding:8px;border:1px solid #344966;border-radius:9px;background:#18263a;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
 .agent-step strong{display:block;color:#dce7ff;margin-bottom:3px}
+
+/* NEXUS modern interface */
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark;background:#080d18;color:#edf2ff;--panel:rgba(18,27,46,.78);--line:rgba(148,170,211,.16);--muted:#91a0ba;--accent:#9b8cff;--cyan:#67e4d1}
+html{background:#080d18}
+body{position:relative;isolation:isolate;min-height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 12% 0%,rgba(92,89,190,.22),transparent 38%),radial-gradient(ellipse at 95% 85%,rgba(39,155,153,.13),transparent 34%),#080d18}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.18;background-image:linear-gradient(rgba(150,170,210,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(150,170,210,.05) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
+main{width:min(880px,100%);height:100dvh;padding:18px 22px 13px;gap:12px}
+header{flex-shrink:0;padding:10px 12px;gap:13px;border:1px solid var(--line);border-radius:20px;background:rgba(13,21,37,.78);box-shadow:0 12px 40px rgba(0,0,0,.18);backdrop-filter:blur(18px)}
+.mark{width:46px;height:46px;border-radius:15px;background:linear-gradient(145deg,#a99aff,#63e4d2);box-shadow:0 6px 24px rgba(132,130,255,.25);font-size:21px;letter-spacing:-1px}
+h1{font-size:17px;letter-spacing:2.4px;font-weight:850}
+header p{font-size:11px;letter-spacing:.25px;color:#8797b2}
+#status{padding:7px 11px;border:1px solid rgba(103,228,209,.18);border-radius:999px;background:rgba(103,228,209,.07);color:#8debdc;font-size:10px;letter-spacing:.3px}
+#feed{min-height:0;padding:20px 12px;gap:14px;scrollbar-width:thin;scrollbar-color:#344461 transparent}
+.welcome{width:min(560px,100%);padding:34px 25px;margin:auto;text-align:center;border:1px solid var(--line);border-radius:26px;background:linear-gradient(145deg,rgba(24,34,58,.82),rgba(13,22,39,.74));box-shadow:0 24px 70px rgba(0,0,0,.22);color:#aab7ce;line-height:1.7}
+.welcome:before{content:"✦";display:grid;place-items:center;width:54px;height:54px;margin:0 auto 18px;border:1px solid rgba(155,140,255,.3);border-radius:18px;background:rgba(155,140,255,.12);color:#b8aaff;font-size:25px}
+.welcome strong{font-size:25px;letter-spacing:2px;font-weight:850;background:linear-gradient(90deg,#f2f1ff,#9fdbff);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:10px}
+.msg{max-width:82%;padding:13px 17px;border-radius:19px;font-size:13px;line-height:1.65;box-shadow:0 8px 22px rgba(0,0,0,.12)}
+.user{background:linear-gradient(135deg,#6559c8,#426caa);color:#fff;border:1px solid rgba(201,195,255,.18);border-bottom-right-radius:6px}
+.assistant{background:rgba(22,33,54,.92);border:1px solid rgba(145,165,204,.17);border-bottom-left-radius:6px;color:#e2e9f8}
+.quick-tools{gap:9px;padding:0 3px;flex-wrap:wrap}
+.tool-chip{min-height:36px;padding:0 14px;border:1px solid rgba(145,165,204,.2);border-radius:12px;background:rgba(20,31,52,.82);color:#cbd7ef;font-size:11px;transition:background .2s,border-color .2s,transform .2s}
+.tool-chip:hover{background:rgba(91,83,165,.24);border-color:rgba(155,140,255,.45);transform:translateY(-1px)}
+form{flex-shrink:0;align-items:flex-end;gap:10px;padding:9px;border:1px solid rgba(155,140,255,.24);border-radius:20px;background:rgba(17,26,44,.92);box-shadow:0 14px 40px rgba(0,0,0,.2);backdrop-filter:blur(16px)}
+form:focus-within{border-color:rgba(155,140,255,.62);box-shadow:0 0 0 3px rgba(155,140,255,.08),0 14px 40px rgba(0,0,0,.2)}
+form textarea{min-height:46px;max-height:150px;padding:12px 13px;color:#f2f5ff;font-size:14px}
+form textarea::placeholder{color:#71819d}
+form button{height:44px;min-width:86px;border-radius:13px;background:linear-gradient(135deg,#a99aff,#6e9cff);color:#10152b;font-size:12px;box-shadow:0 5px 18px rgba(126,132,255,.22);transition:filter .2s,transform .2s}
+form button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+footer{padding:2px 5px;color:#667793;font-size:10px;letter-spacing:.2px}
+footer a{color:#9d9aff;text-decoration:none}
+.agent-panel{flex-shrink:0;border:1px solid var(--line);border-radius:16px;background:rgba(15,24,42,.88);padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.agent-panel summary{list-style:none;display:flex;align-items:center;gap:9px;color:#cbd6ed;font-size:12px}
+.agent-panel summary::-webkit-details-marker{display:none}
+.agent-panel summary:after{content:"＋";margin-left:auto;color:#9d9aff;font-size:17px}
+.agent-panel[open] summary:after{content:"−"}
+.agent-panel .agent-note{color:#8292ad;font-size:11px;line-height:1.55}
+.agent-panel input,.agent-panel textarea{border:1px solid rgba(145,165,204,.2);border-radius:11px;background:#0a1323;color:#eef3ff}
+.agent-panel button{border-radius:11px;background:linear-gradient(135deg,#a99aff,#6e9cff);color:#10152b}
+.agent-step,.animation-result{border:1px solid var(--line);border-radius:13px;background:rgba(18,29,49,.9)}
+#feed .audio-result{border:1px solid var(--line);border-radius:16px;background:rgba(18,29,49,.9)}
+@media(min-width:700px){main{padding-top:22px;padding-bottom:16px}#feed{padding-left:24px;padding-right:24px}}
+@media(max-width:520px){
+ main{width:100%;padding:9px 10px 8px;gap:8px}
+ header{padding:8px 10px;border-radius:16px}
+ .mark{width:39px;height:39px;border-radius:13px}
+ h1{font-size:15px;letter-spacing:2px}
+ header p{font-size:10px}
+ #status{padding:6px 9px;font-size:9px}
+ #feed{padding:12px 3px;gap:11px}
+ .welcome{padding:28px 18px;border-radius:21px;font-size:12px}
+ .welcome strong{font-size:22px}
+ .msg{max-width:94%;padding:11px 13px;font-size:12px}
+ .quick-tools{gap:7px}
+ .tool-chip{min-height:34px;padding:0 11px;font-size:10px}
+ form{padding:7px;border-radius:16px}
+ form textarea{min-height:42px;font-size:13px}
+ form button{height:42px;min-width:65px}
+ .agent-panel{padding:10px 11px}
+ footer{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
 </style></head>
 <body><main>
 <header><div class="mark">N</div><div><h1>NEXUS</h1><p>AI Brain &amp; Autonomous Agent</p></div><select id="model" aria-label="Model AI" hidden><option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">SAMOEDRA AI</option></select><span id="status">Siap</span></header>
-<section id="feed" aria-live="polite"><div class="welcome" id="welcome"><strong>NEXUS AI BRAIN</strong>Pusat kendali AI untuk memahami tujuan, menyusun rencana, dan mengarahkan automation. Mulai dengan perintah yang ingin kamu selesaikan.</div></section>
+<section id="feed" aria-live="polite"><div class="welcome" id="welcome"><strong>NEXUS AI BRAIN</strong>Satu pusat kendali untuk berpikir, menghubungkan skill, dan menjalankan pekerjaan. Tulis tujuanmu untuk memulai.</div></section>
 
 
 <details class="agent-panel" id="agent-panel">
@@ -75,7 +137,7 @@ footer{font-size:10px;padding:0 2px}
  <input id="agent-key" type="password" autocomplete="off" placeholder="Masukkan kunci yang kamu pasang di Cloudflare">
  <p class="agent-note">Kunci hanya disimpan sementara di tab ini. GITHUB_TOKEN tetap harus disimpan sebagai Secret di Cloudflare, jangan masukkan ke sini.</p>
  <label for="agent-task" style="display:block;font-size:11px;color:#c5d2e8;margin:8px 0 5px">Perintah untuk agen</label>
- <textarea id="agent-task" placeholder="Contoh: Audit arsitektur AI Brain dan automation. Temukan hambatan, susun prioritas, lalu perbaiki kode inti tanpa mengganggu fitur lain."></textarea>
+ <textarea id="agent-task" placeholder="Contoh: Audit AI Brain, temukan hambatan, lalu perbaiki kode inti dengan aman."></textarea>
  <button id="agent-run" type="button">Jalankan Agen Otonom</button>
  <div id="agent-status" class="agent-note" role="status">Belum ada tugas yang dijalankan.</div>
  <div id="agent-output" class="agent-output" aria-live="polite"></div>
@@ -154,7 +216,7 @@ async function downloadVoiceMp3(event){
 function render(){
  if(animationFrame)cancelAnimationFrame(animationFrame);
  feed.innerHTML="";
- if(!messages.length&&!latestAnimation&&!latestVoiceUrl&&!latestStoryboard.length){feed.innerHTML='<div class="welcome"><strong>Halo, saya SAMOEDRA.</strong>Tanyakan apa saja. Percakapan ini menggunakan AI tanpa kredit OpenAI.</div>';return}
+ if(!messages.length&&!latestAnimation&&!latestVoiceUrl&&!latestStoryboard.length){feed.innerHTML='<div class="welcome"><strong>Selamat datang di NEXUS.</strong>AI Brain untuk membantu merencanakan, menganalisis, dan menyelesaikan pekerjaanmu.</div>';return}
  for(const m of messages){const el=document.createElement("div");el.className="msg "+(m.role==="user"?"user":"assistant");el.textContent=m.content;feed.appendChild(el)}
  if(latestVoiceUrl){const card=document.createElement("div");card.className="audio-result";const label=document.createElement("strong");label.textContent="Voice Over siap diputar";const audio=document.createElement("audio");audio.controls=true;audio.src=latestVoiceUrl;const link=document.createElement("a");link.href=latestVoiceUrl;link.download="samoedra-gemini-voice.mp3";link.textContent="Unduh audio MP3";link.addEventListener("click",downloadVoiceMp3);card.append(label,audio,link);feed.appendChild(card)}
  if(latestStoryboard.length){
@@ -317,8 +379,8 @@ agentRunButton.addEventListener("click",async()=>{
  finally{agentRunButton.disabled=false}
 });
 form.addEventListener("submit",async e=>{e.preventDefault();const text=promptBox.value.trim();if(!text||send.disabled)return;
- messages.push({role:"user",content:text});promptBox.value="";render();save();send.disabled=true;statusEl.textContent="SAMOEDRA bekerja…";
- const thinking=document.createElement("div");thinking.className="msg assistant";thinking.textContent="SAMOEDRA sedang memahami perintah…";feed.appendChild(thinking);feed.scrollTop=feed.scrollHeight;
+ messages.push({role:"user",content:text});promptBox.value="";render();save();send.disabled=true;statusEl.textContent="NEXUS sedang bekerja…";
+ const thinking=document.createElement("div");thinking.className="msg assistant";thinking.textContent="NEXUS sedang memahami perintah…";feed.appendChild(thinking);feed.scrollTop=feed.scrollHeight;
  try{
   const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"app-agent",model:modelSelect.value,message:text,history:messages.slice(-12)})});
   const data=await readJsonResponse(response);if(!response.ok||!data.ok)throw new Error(data.error||"AI Agent gagal menjalankan perintah.");
