@@ -45,3 +45,10 @@ Workflow GitHub Actions memvalidasi sintaks Worker dan studio.js, lalu memeriksa
 - Storyboard long-form dibuat menjadi banyak adegan berurutan dengan timecode, kamera, motion, transisi, dan sound design.
 - Instruksi Claude meminta visual bergerak, variasi shot, subtitle sinkron, dan tidak menggunakan slideshow gambar diam.
 - Animasi 3D berbasis Blender hanya dapat dijalankan jika lingkungan Claude yang dipakai menyediakan workspace/terminal, Python, Blender (`bpy`), dan FFmpeg. SAMOEDRA menyiapkan arahan; ia tidak merender Blender/MP4 sendiri.
+
+
+## Skill internal SAMOEDRA AI
+
+Skill reusable disimpan di `agent/skills/*.md` dan dibaca oleh Mode Agen saat memulai tugas. Runtime memuat seluruh daftar skill yang tersedia (hingga 30 entri termasuk memori proyek), bukan hanya sebagian awal daftar. AI Brain memilih kompetensi yang sesuai dengan permintaan; keberadaan dokumen skill adalah panduan kerja, bukan bukti bahwa integrasi eksternal atau kemampuan eksekusi tertentu sudah tersedia.
+
+Prinsip skill: prosedur harus dapat dijalankan, menyebutkan prasyarat, batas kemampuan, langkah verifikasi, dan cara melaporkan kegagalan. Skill tidak boleh menginstruksikan pembocoran secret, akses tanpa izin, atau klaim hasil yang belum diverifikasi.
