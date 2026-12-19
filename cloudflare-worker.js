@@ -16,7 +16,12 @@ export default{async fetch(request,env){if(request.method==="OPTIONS")return new
 
 if(action==="app-agent"){
  const message=String(input.message||"").trim().slice(0,5000);if(!message)return json({error:"Perintah masih kosong."},400);
- // Skill internal Voice Over: hanya aktif jika pengguna secara eksplisit meminta audio/narasi suara.
+ // Voice Over adalah skill tersembunyi. Perintah larangan harus selalu menang
+ // agar frasa "jangan buat voice over" tidak pernah memicu pembuatan audio.
+ const voiceNegative=/(?:\b(?:jangan|tidak|tak|belum|stop|berhenti|batalkan|nonaktifkan|matikan|sembunyikan|hide|disable|don't|dont|do not)\b.{0,55}\b(?:voice[\s-]?over|audio|narasi suara|suara)\b|\b(?:voice[\s-]?over|audio|narasi suara)\b.{0,40}\b(?:jangan|tidak|tak|belum|stop|berhenti|batalkan|nonaktifkan|matikan|sembunyikan|hide|disable)\b)/i.test(message);
+ if(voiceNegative){
+  return json({ok:true,action:"chat",reply:"Baik. Voice Over tidak akan dibuat. Saya akan fokus pada tugas lain yang kamu minta."});
+ }
  const voiceIntent=/voice[\s-]?over|buat\s+audio|jadikan\s+audio|ubah\s+(?:naskah|teks).*suara|bacakan|narasikan/i.test(message);
  if(voiceIntent){
   const label=message.match(/(?:naskah(?:\s+ini)?|teks(?:\s+ini)?|script)\s*[:：]\s*/i);
