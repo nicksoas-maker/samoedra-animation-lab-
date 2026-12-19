@@ -53,6 +53,15 @@ footer{font-size:10px;padding:0 2px}
 .tool-chip{min-height:30px;padding:0 11px;border:1px solid #405675;border-radius:999px;background:#18263a;color:#dce7ff;font-size:11px;font-weight:650}
 .tool-chip:active{background:#294b7b}
 
+.agent-panel{border:1px solid #344966;border-radius:13px;background:#111d2e;padding:10px}
+.agent-panel summary{cursor:pointer;color:#dce7ff;font-size:13px;font-weight:700}
+.agent-panel .agent-note{margin:7px 0;color:#9eacc4;font-size:11px;line-height:1.45}
+.agent-panel input,.agent-panel textarea{width:100%;min-height:42px;border:1px solid #405675;border-radius:10px;background:#0b1525;color:#eef3ff;padding:10px;font:inherit;font-size:13px}
+.agent-panel textarea{min-height:82px;resize:vertical}
+.agent-panel button{min-height:42px;width:100%}
+.agent-output{display:grid;gap:7px;margin-top:9px}
+.agent-step{padding:8px;border:1px solid #344966;border-radius:9px;background:#18263a;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+.agent-step strong{display:block;color:#dce7ff;margin-bottom:3px}
 </style></head>
 <body><main>
 <header><div class="mark">S</div><div><h1>SAMOEDRA AI</h1><p>Asisten AI pribadi</p></div><select id="model" aria-label="Model AI" hidden><option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">SAMOEDRA AI</option></select><span id="status">Siap</span></header>
@@ -73,6 +82,18 @@ footer{font-size:10px;padding:0 2px}
  <audio id="voice-player" controls style="display:none;width:100%"></audio>
  <a id="voice-download" download="samoedra-natural-voice.mp3" style="display:none">Unduh audio MP3</a>
 </div></details>
+<details class="agent-panel" id="agent-panel">
+ <summary>🧠 Mode Agen Otonom · mengerjakan tugas di GitHub</summary>
+ <p class="agent-note">Agen dapat memeriksa dan mengubah file proyek yang diizinkan, lalu membuat commit dan memverifikasi hasilnya. Setiap tugas baru dijalankan setelah kamu menekan tombol. Maksimal 5 langkah per perintah.</p>
+ <label for="agent-key" style="display:block;font-size:11px;color:#c5d2e8;margin:8px 0 5px">Kunci akses agen · AGENT_ACCESS_KEY</label>
+ <input id="agent-key" type="password" autocomplete="off" placeholder="Masukkan kunci yang kamu pasang di Cloudflare">
+ <p class="agent-note">Kunci hanya disimpan sementara di tab ini. GITHUB_TOKEN tetap harus disimpan sebagai Secret di Cloudflare, jangan masukkan ke sini.</p>
+ <label for="agent-task" style="display:block;font-size:11px;color:#c5d2e8;margin:8px 0 5px">Perintah untuk agen</label>
+ <textarea id="agent-task" placeholder="Contoh: Periksa fitur unduh MP3, temukan penyebab masalah, lalu perbaiki tanpa mengubah fitur lain."></textarea>
+ <button id="agent-run" type="button">Jalankan Agen Otonom</button>
+ <div id="agent-status" class="agent-note" role="status">Belum ada tugas yang dijalankan.</div>
+ <div id="agent-output" class="agent-output" aria-live="polite"></div>
+</details>
 <div class="quick-tools"><button type="button" id="animation-shortcut" class="tool-chip">✦ Animasi 2D</button><button type="button" id="storyboard-shortcut" class="tool-chip">▤ Buat Storyboard</button></div>
 <form id="form"><textarea id="prompt" rows="1" placeholder="Ketik perintah untuk SAMOEDRA..." aria-label="Pesan"></textarea><button id="send" type="submit">Kirim</button></form>
 <footer><span>Perintah otomatis • Voice Over tersedia</span><a href="#" id="clear">Hapus chat</a></footer>
@@ -256,6 +277,44 @@ async function readJsonResponse(response){
  }
 }
 render();
+const agentKeyInput=document.querySelector("#agent-key"),agentTaskInput=document.querySelector("#agent-task"),agentRunButton=document.querySelector("#agent-run"),agentStatus=document.querySelector("#agent-status"),agentOutput=document.querySelector("#agent-output");
+try{agentKeyInput.value=sessionStorage.getItem("samoedra_agent_access_key")||""}catch{}
+agentKeyInput.addEventListener("input",()=>{try{sessionStorage.setItem("samoedra_agent_access_key",agentKeyInput.value)}catch{}});
+function showAgentActivity(data){
+ agentOutput.innerHTML="";
+ const steps=Array.isArray(data.steps)?data.steps:[];
+ for(const step of steps){
+  const card=document.createElement("div");card.className="agent-step";
+  const title=document.createElement("strong");title.textContent="Langkah "+(step.step||"")+" · "+(step.action||"Aktivitas");
+  const detail=document.createElement("span");detail.textContent=[step.thought,step.result].filter(Boolean).join("\n");
+  card.append(title,detail);agentOutput.appendChild(card);
+ }
+ if(data.message||data.error){
+  const summary=document.createElement("div");summary.className="agent-step";
+  const title=document.createElement("strong");title.textContent=data.ok?"Hasil agen":"Perlu tindakan";
+  const detail=document.createElement("span");detail.textContent=data.message||data.error;
+  summary.append(title,detail);agentOutput.appendChild(summary);
+ }
+ if(Array.isArray(data.files_changed)&&data.files_changed.length){
+  const changed=document.createElement("div");changed.className="agent-step";
+  const title=document.createElement("strong");title.textContent="File yang diubah";
+  const detail=document.createElement("span");detail.textContent=data.files_changed.join("\n");
+  changed.append(title,detail);agentOutput.appendChild(changed);
+ }
+}
+agentRunButton.addEventListener("click",async()=>{
+ const key=agentKeyInput.value.trim(),task=agentTaskInput.value.trim();
+ if(!key){agentStatus.textContent="Masukkan AGENT_ACCESS_KEY terlebih dahulu.";agentKeyInput.focus();return}
+ if(!task){agentStatus.textContent="Tulis tugas yang ingin dikerjakan agen.";agentTaskInput.focus();return}
+ agentRunButton.disabled=true;agentStatus.textContent="Agen sedang memeriksa proyek dan menjalankan langkah kerja…";agentOutput.innerHTML="";
+ try{
+  const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"agent-run",key,task,history:messages.slice(-6)})});
+  const data=await readJsonResponse(response);showAgentActivity(data);
+  if(!response.ok||!data.ok)throw new Error(data.error||"Agen belum berhasil menyelesaikan tugas.");
+  agentStatus.textContent="Selesai diproses. Periksa langkah dan file yang dilaporkan di bawah.";
+ }catch(error){agentStatus.textContent="Belum berhasil: "+error.message}
+ finally{agentRunButton.disabled=false}
+});
 form.addEventListener("submit",async e=>{e.preventDefault();const text=promptBox.value.trim();if(!text||send.disabled)return;
  messages.push({role:"user",content:text});promptBox.value="";render();save();send.disabled=true;statusEl.textContent="SAMOEDRA bekerja…";
  const thinking=document.createElement("div");thinking.className="msg assistant";thinking.textContent="SAMOEDRA sedang memahami perintah…";feed.appendChild(thinking);feed.scrollTop=feed.scrollHeight;
