@@ -157,7 +157,6 @@ footer a{color:#9d9aff;text-decoration:none}
  <audio id="voice-player" controls style="display:none;width:100%"></audio>
  <a id="voice-download" download="samoedra-natural-voice.mp3" style="display:none">Unduh audio MP3</a>
 </div></details>
-<div class="quick-tools"><button type="button" id="animation-shortcut" class="tool-chip">✦ Animasi 2D</button><button type="button" id="storyboard-shortcut" class="tool-chip">▤ Buat Storyboard</button></div>
 <form id="form"><textarea id="prompt" rows="1" placeholder="Berikan tugas kepada NEXUS..." aria-label="Pesan"></textarea><button id="send" type="submit">Kirim</button></form>
 <footer><span>AI Brain • Automation • Workflow</span><a href="#" id="clear">Hapus chat</a></footer>
 </main>
@@ -434,27 +433,6 @@ async function generateVoice(){
 voiceBtn.addEventListener("click",async()=>{try{await generateVoice()}catch(error){voiceStatus.textContent="Belum berhasil: "+error.message}});
 voiceDownload.addEventListener("click",downloadVoiceMp3);
 
-document.querySelector("#storyboard-shortcut").addEventListener("click",async()=>{
- const narration=voiceText.value.trim();
- if(!narration){statusEl.textContent="Buat Voice Over Gemini terlebih dahulu agar storyboard mengikuti naskah.";return}
- const btn=document.querySelector("#storyboard-shortcut");btn.disabled=true;statusEl.textContent="AI sedang membagi narasi menjadi adegan...";
- try{
-  const message="Buat animasi 2D storyboard dari naskah voice-over berikut. Pecah menjadi adegan berurutan yang mengikuti isi narasi. Tokoh utama Bagong, pertahankan desain khas Bagong secara konsisten. Setiap adegan memiliki aksi, ekspresi, pose, dan latar yang jelas. Naskah: "+narration;
-  const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"app-agent",model:modelSelect.value,message})});
-  const data=await readJsonResponse(response);if(!response.ok||!data.ok||data.action!=="generate_animation")throw new Error(data.error||data.reply||"AI belum menghasilkan storyboard.");
-  latestStoryboard=Array.isArray(data.scenes)?data.scenes:[];
-  latestAnimation={scenes:latestStoryboard};
-  messages.push({role:"assistant",content:"Storyboard berhasil dibuat dari naskah Voice Over Gemini. "+latestStoryboard.length+" adegan siap ditinjau."});
-  save();render();statusEl.textContent="Storyboard siap · "+latestStoryboard.length+" adegan";
- }catch(error){statusEl.textContent="Storyboard gagal: "+error.message}
- finally{btn.disabled=false}
-});
-document.querySelector("#animation-shortcut").addEventListener("click",()=>{
- promptBox.value="Buat animasi 2D dari cerita berikut:\n";
- promptBox.focus();
- promptBox.setSelectionRange(promptBox.value.length,promptBox.value.length);
- statusEl.textContent="Mode Animasi 2D dipilih";
-});
 promptBox.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
 document.querySelector("#clear").addEventListener("click",e=>{e.preventDefault();messages=[];save();render();statusEl.textContent="Chat dihapus"});
 </script></body></html>
