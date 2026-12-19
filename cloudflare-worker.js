@@ -17,16 +17,16 @@ export default{async fetch(request,env){if(request.method==="OPTIONS")return new
 if(action==="app-agent"){
  const message=String(input.message||"").trim().slice(0,5000);if(!message)return json({error:"Perintah masih kosong."},400);
  // Skill internal Voice Over: hanya aktif jika pengguna secara eksplisit meminta audio/narasi suara.
- const voiceIntent=/voice[\\s-]?over|buat\\s+audio|jadikan\\s+audio|ubah\\s+(?:naskah|teks).*suara|bacakan|narasikan/i.test(message);
+ const voiceIntent=/voice[\s-]?over|buat\s+audio|jadikan\s+audio|ubah\s+(?:naskah|teks).*suara|bacakan|narasikan/i.test(message);
  if(voiceIntent){
-  const label=message.match(/(?:naskah(?:\\s+ini)?|teks(?:\\s+ini)?|script)\\s*[:：]\\s*/i);
+  const label=message.match(/(?:naskah(?:\s+ini)?|teks(?:\s+ini)?|script)\s*[:：]\s*/i);
   let script=label?message.slice(label.index+label[0].length).trim():"";
   if(!script){
-   script=message.replace(/^(?:tolong\\s*)?(?:buatkan?|bikin|hasilkan|generate)\\s+(?:sebuah\\s+)?(?:voice[\\s-]?over|audio|narasi)(?:\\s+dari\\s+naskah\\s+ini)?[.!\\s-]*/i,"").trim();
+   script=message.replace(/^(?:tolong\s*)?(?:buatkan?|bikin|hasilkan|generate)\s+(?:sebuah\s+)?(?:voice[\s-]?over|audio|narasi)(?:\s+dari\s+naskah\s+ini)?[.!\s-]*/i,"").trim();
   }
   script=script.replace(/^["'“”]+|["'“”]+$/g,"").trim();
   if(!script||script.length<20)return json({ok:true,action:"chat",reply:"Skill Voice Over siap digunakan. Tempelkan naskah setelah tulisan 'Naskah:' agar saya bisa mengubahnya menjadi audio. Fitur ini tidak perlu dibuka dari panel."});
-  const male=/suara\\s+(?:pria|laki-laki)|cowok|male/i.test(message);
+  const male=/suara\s+(?:pria|laki-laki)|cowok|male/i.test(message);
   const style=/misteri|mencekam|horor|seram/i.test(message)?"Speak Indonesian with a subtle authentic Klaten accent, calm, deep, restrained and suspenseful, with deliberate pauses.":/dokumenter|documentary/i.test(message)?"Speak Indonesian with a subtle authentic Klaten accent, confident documentary narrator, clear emphasis and measured pacing.":/santai|ramah|percakapan/i.test(message)?"Speak Indonesian with a subtle authentic Klaten accent, warm, friendly, expressive and conversational.":"Natural Indonesian speech with a subtle, authentic Klaten Central Javanese accent. Warm, relaxed, lightly medok but not exaggerated. Conversational pacing, varied intonation, natural pauses and clear pronunciation.";
   return json({ok:true,action:"generate_voice",text:script,voice_name:male?"Puck":"Kore",style,provider:"SAMOEDRA AI Core",execution:"internal-skill"});
  }
