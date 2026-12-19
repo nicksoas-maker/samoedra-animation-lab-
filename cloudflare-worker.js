@@ -3,14 +3,45 @@ const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Methods":"PO
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...cors,"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 const lang=l=>l==="English"?"Write only in natural English.":"Tulis hanya dalam Bahasa Indonesia yang alami."; // OpenAI health-check deployment refresh.
 async function openai(env,prompt,temp=.7){
- if(!env.OPENAI_API_KEY)throw Error("Secret OPENAI_API_KEY belum dipasang di Cloudflare Worker. Tahap naskah dan storyboard menggunakan OpenAI API.");
+ const parseJson=text=>{
+  const raw=String(text||"").trim().replace(/^\uFEFF/,"").replace(/^\x60{3}(?:json)?\s*/i,"").replace(/\s*\x60{3}$/,"");
+  try{return JSON.parse(raw)}catch{}
+  const a=raw.indexOf("{"),b=raw.lastIndexOf("}");
+  if(a>=0&&b>a)return JSON.parse(raw.slice(a,b+1));
+  throw Error("Model tidak mengembalikan JSON yang valid.");
+ };
+ // Jalur gratis adalah default: gunakan Cloudflare Workers AI tanpa API key berbayar.
+ if(env.AI){
+  const models=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast"];
+  let lastError="";
+  for(const model of models){
+   try{
+    const out=await env.AI.run(model,{messages:[
+     {role:"system",content:"Return only one valid JSON object. Follow the requested schema exactly. Write natural, useful Indonesian unless the prompt requests English. Do not invent facts or sources."},
+     {role:"user",content:prompt}
+    ],temperature:temp,max_tokens:5000,response_format:{type:"json_object"}});
+    const raw=out?.response||out?.output_text||out?.result?.response||"";
+    const parsed=parseJson(raw);
+    if(parsed&&typeof parsed==="object")return parsed;
+    throw Error("Respons JSON kosong.");
+   }catch(e){lastError=String(e?.message||e)}
+  }
+  // If a paid key is not configured, do not try to call a paid provider.
+  if(!env.OPENAI_API_KEY)throw Error("Workers AI gratis gagal merespons: "+lastError);
+ }
+ // Optional paid fallback is used only when the user has explicitly configured a key.
+ if(!env.OPENAI_API_KEY)throw Error("Workers AI gratis belum aktif. Pastikan binding AI Cloudflare terpasang.");
  const model=env.OPENAI_TEXT_MODEL||"gpt-4o-mini";
  const r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Authorization":"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},signal:AbortSignal.timeout(90000),body:JSON.stringify({model,temperature:temp,response_format:{type:"json_object"},messages:[{role:"system",content:"Return only valid JSON. Follow the requested output schema exactly."},{role:"user",content:prompt}]})});
  const d=await r.json();
- if(!r.ok){const message=String(d.error?.message||"OpenAI API gagal (HTTP "+r.status+").");if(/no credits remaining|insufficient_quota|billing/i.test(message))throw Error("Kredit OpenAI API habis. Untuk membuat naskah otomatis, tambahkan saldo API di platform.openai.com/settings/organization/billing. Jika ingin tetap gratis, buat naskah di ChatGPT lalu tempel ke kolom Naskah voice-over.");throw Error(message)}
+ if(!r.ok){
+  const message=String(d.error?.message||"OpenAI API gagal (HTTP "+r.status+").");
+  if(/no credits remaining|insufficient_quota|billing/i.test(message))throw Error("Workers AI gratis tidak tersedia; kredit OpenAI juga habis. Aktifkan binding AI Cloudflare untuk jalur gratis.");
+  throw Error(message);
+ }
  const out=d.choices?.[0]?.message?.content;
- if(!out)throw Error("OpenAI tidak mengembalikan hasil teks. Periksa kuota dan akses API.");
- try{return JSON.parse(out)}catch(e){throw Error("OpenAI mengembalikan JSON tidak valid: "+e.message)}
+ if(!out)throw Error("OpenAI tidak mengembalikan hasil teks.");
+ return parseJson(out);
 }
 export default{async fetch(request,env){if(request.method==="OPTIONS")return new Response(null,{headers:cors});if(request.method!=="POST")return json({error:"Gunakan metode POST."},405);try{const input=await request.json(),action=input.action||"generate-story";
 
