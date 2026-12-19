@@ -77,6 +77,7 @@ footer{font-size:10px;padding:0 2px}
 <form id="form"><textarea id="prompt" rows="1" placeholder="Ketik perintah untuk SAMOEDRA..." aria-label="Pesan"></textarea><button id="send" type="submit">Kirim</button></form>
 <footer><span>Perintah otomatis • Voice Over tersedia</span><a href="#" id="clear">Hapus chat</a></footer>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 <script>
 const API="https://samoedra-animation-lab.nicksoas.workers.dev";
 const feed=document.querySelector("#feed"),form=document.querySelector("#form"),promptBox=document.querySelector("#prompt"),send=document.querySelector("#send"),statusEl=document.querySelector("#status"),modelSelect=document.querySelector("#model");
@@ -87,7 +88,7 @@ function render(){
  feed.innerHTML="";
  if(!messages.length&&!latestAnimation&&!latestVoiceUrl&&!latestStoryboard.length){feed.innerHTML='<div class="welcome"><strong>Halo, saya SAMOEDRA.</strong>Tanyakan apa saja. Percakapan ini menggunakan AI tanpa kredit OpenAI.</div>';return}
  for(const m of messages){const el=document.createElement("div");el.className="msg "+(m.role==="user"?"user":"assistant");el.textContent=m.content;feed.appendChild(el)}
- if(latestVoiceUrl){const card=document.createElement("div");card.className="audio-result";const label=document.createElement("strong");label.textContent="Voice Over siap diputar";const audio=document.createElement("audio");audio.controls=true;audio.src=latestVoiceUrl;const link=document.createElement("a");link.href=latestVoiceUrl;link.download="samoedra-voice-over.wav";link.textContent="Unduh audio";card.append(label,audio,link);feed.appendChild(card)}
+ if(latestVoiceUrl){const card=document.createElement("div");card.className="audio-result";const label=document.createElement("strong");label.textContent="Voice Over siap diputar";const audio=document.createElement("audio");audio.controls=true;audio.src=latestVoiceUrl;const link=document.createElement("a");link.href=latestVoiceUrl;link.download="samoedra-voice-over.mp3";link.textContent="Unduh audio MP3";card.append(label,audio,link);feed.appendChild(card)}
  if(latestStoryboard.length){
   const board=document.createElement("section");board.className="animation-result";
   const title=document.createElement("strong");title.textContent="Storyboard Bagong · "+latestStoryboard.length+" adegan";board.appendChild(title);
@@ -235,8 +236,30 @@ async function generateVoice(){
   const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"generate-gemini-voice",text,voice_name:voiceSpeaker.value,style:voiceStyle.value})});
   const data=await readJsonResponse(response);if(!response.ok||data.error)throw new Error(data.error||"Gagal membuat audio.");
   const raw=atob(data.audio_base64),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-  const blob=new Blob([bytes],{type:data.mime_type||"audio/wav"}),url=URL.createObjectURL(blob);
-  latestVoiceUrl=url;voicePlayer.src=url;voicePlayer.style.display="block";voiceDownload.href=url;voiceDownload.download="samoedra-gemini-voice.wav";voiceDownload.style.display="inline";voiceStatus.textContent="Audio siap · "+(data.provider||"Google Gemini TTS");
+  voiceStatus.textContent="Mengubah audio ke MP3…";
+  if(typeof lamejs==="undefined"||!lamejs.Mp3Encoder)throw new Error("Encoder MP3 belum termuat. Periksa koneksi internet lalu coba lagi.");
+  const wavBlob=new Blob([bytes],{type:data.mime_type||"audio/wav"});
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)throw new Error("Browser ini belum mendukung konversi audio ke MP3.");
+  const audioContext=new AudioContextClass();
+  let decoded;
+  try{decoded=await audioContext.decodeAudioData(await wavBlob.arrayBuffer())}finally{await audioContext.close()}
+  const sampleRate=decoded.sampleRate,channels=Math.min(decoded.numberOfChannels,2);
+  const encoder=new lamejs.Mp3Encoder(channels,sampleRate,128),mp3Chunks=[];
+  const left=decoded.getChannelData(0),right=channels===2?decoded.getChannelData(1):null;
+  const toInt16=channel=>{const out=new Int16Array(channel.length);for(let i=0;i<channel.length;i++){const v=Math.max(-1,Math.min(1,channel[i]));out[i]=v<0?v*32768:v*32767}return out};
+  const left16=toInt16(left),right16=right?toInt16(right):null,chunkSize=1152;
+  for(let i=0;i<left16.length;i+=chunkSize){
+   const l=left16.subarray(i,Math.min(i+chunkSize,left16.length));
+   const r=right16?right16.subarray(i,Math.min(i+chunkSize,right16.length)):undefined;
+   const encoded=encoder.encodeBuffer(l,r);
+   if(encoded.length)mp3Chunks.push(new Uint8Array(encoded));
+  }
+  const tail=encoder.flush();if(tail.length)mp3Chunks.push(new Uint8Array(tail));
+  const mp3Blob=new Blob(mp3Chunks,{type:"audio/mpeg"});
+  const url=URL.createObjectURL(mp3Blob);
+  if(latestVoiceUrl)URL.revokeObjectURL(latestVoiceUrl);
+  latestVoiceUrl=url;voicePlayer.src=url;voicePlayer.style.display="block";voiceDownload.href=url;voiceDownload.download="samoedra-gemini-voice.mp3";voiceDownload.style.display="inline";voiceStatus.textContent="Audio siap · MP3 128 kbps · "+(data.provider||"Google Gemini TTS");
   return "Voice Over berhasil dibuat. Audio siap diputar atau diunduh.";
  }finally{voiceBtn.disabled=false}
 }
