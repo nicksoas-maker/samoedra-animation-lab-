@@ -19,7 +19,7 @@ async function openai(env,prompt,temp=.7){
     const out=await env.AI.run(model,{messages:[
      {role:"system",content:"Return only one valid JSON object. Follow the requested schema exactly. Write natural, useful Indonesian unless the prompt requests English. Do not invent facts or sources."},
      {role:"user",content:prompt}
-    ],temperature:temp,max_tokens:5000,response_format:{type:"json_object"}});
+    ],temperature:temp,max_tokens:6000});
     const raw=out?.response||out?.output_text||out?.result?.response||"";
     const parsed=parseJson(raw);
     if(parsed&&typeof parsed==="object")return parsed;
