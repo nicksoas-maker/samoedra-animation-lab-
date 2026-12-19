@@ -83,10 +83,35 @@ const API="https://samoedra-animation-lab.nicksoas.workers.dev";
 const feed=document.querySelector("#feed"),form=document.querySelector("#form"),promptBox=document.querySelector("#prompt"),send=document.querySelector("#send"),statusEl=document.querySelector("#status"),modelSelect=document.querySelector("#model");
 const MODEL_KEY="samoedra_chat_model";const savedModel=localStorage.getItem(MODEL_KEY);if(savedModel&&[...modelSelect.options].some(o=>o.value===savedModel))modelSelect.value=savedModel;modelSelect.addEventListener("change",()=>{localStorage.setItem(MODEL_KEY,modelSelect.value);statusEl.textContent="Model diganti";});
 let latestVoiceUrl=null;let latestVoiceBlob=null;let latestAnimation=null;let latestStoryboard=[];let animationFrame=null;let messages=[];try{messages=JSON.parse(localStorage.getItem("samoedra_chat_history")||"[]");if(!Array.isArray(messages))messages=[]}catch{messages=[]}
+async function saveVoiceBlobToAndroid(blob,filename){
+ const bridge=window.SamoedraAndroid;
+ if(!bridge||typeof bridge.startSaveFile!=="function"||typeof bridge.appendSaveFileChunk!=="function"||typeof bridge.finishSaveFile!=="function")return false;
+ const dataUrl=await new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(String(reader.result||""));
+  reader.onerror=()=>reject(new Error("Gagal membaca audio MP3."));
+  reader.readAsDataURL(blob);
+ });
+ const base64=dataUrl.split(",")[1]||"";
+ if(!base64)throw new Error("Data MP3 kosong.");
+ bridge.startSaveFile(filename,blob.type||"audio/mpeg");
+ const chunkSize=256*1024;
+ for(let i=0;i<base64.length;i+=chunkSize)bridge.appendSaveFileChunk(base64.slice(i,i+chunkSize));
+ bridge.finishSaveFile();
+ return true;
+}
 async function downloadVoiceMp3(event){
  if(event)event.preventDefault();
  if(!latestVoiceBlob){voiceStatus.textContent="Audio MP3 belum tersedia. Buat Voice Over terlebih dahulu.";return}
  const filename="samoedra-gemini-voice.mp3";
+ try{
+  if(await saveVoiceBlobToAndroid(latestVoiceBlob,filename)){
+   voiceStatus.textContent="MP3 dikirim ke Android. Periksa folder Download/SAMOEDRA.";
+   return;
+  }
+ }catch(error){
+  voiceStatus.textContent="Penyimpanan Android gagal: "+error.message+". Mencoba cara unduh biasa…";
+ }
  try{
   const file=new File([latestVoiceBlob],filename,{type:"audio/mpeg"});
   if(typeof navigator.share==="function"&&typeof navigator.canShare==="function"&&navigator.canShare({files:[file]})){
