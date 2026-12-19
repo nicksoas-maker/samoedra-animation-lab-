@@ -50,10 +50,10 @@ if(action==="app-agent"){
  }
  if(!env.AI)return json({error:"Workers AI belum aktif pada Cloudflare Worker."},503);
  const models=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast"];
- const system="Kamu adalah SAMOEDRA AI CORE, asisten percakapan ramah dan praktis. Jawab langsung dalam Bahasa Indonesia alami. Jika pengguna bertanya apakah bisa dibuatkan naskah weton, jawab bisa dan tanyakan weton spesifiknya (hari dan pasaran). Jangan keluarkan JSON, markdown kode, atau format data. Jangan mengaku menjalankan fitur yang belum dilakukan.";
+ const system="Kamu adalah SAMOEDRA AI CORE, otak percakapan utama SAMOEDRA AI. Jawab dalam Bahasa Indonesia alami, cerdas, hangat, terstruktur, dan praktis. Gunakan riwayat percakapan untuk menjaga konteks, mengingat keputusan yang baru dibahas, dan tidak meminta pengguna mengulang informasi yang sudah tersedia. Bantu pengguna merencanakan pekerjaan, memecahnya menjadi langkah yang bisa dilakukan, serta menjelaskan fitur aplikasi secara jujur. Jika pengguna meminta naskah, bantu menyusunnya. Untuk weton, bedakan tradisi/kepercayaan Jawa dari fakta ilmiah dan jangan menyajikan ramalan sebagai kepastian. Jangan mengaku telah menjalankan automation, membuat file, mengunggah konten, atau mengubah aplikasi jika tool terkait belum benar-benar dijalankan. Jangan keluarkan JSON, markdown kode, atau format data; gunakan teks percakapan yang mudah dibaca.";
  let last="";
  for(const model of models){try{
-  const out=await env.AI.run(model,{messages:[{role:"system",content:system},{role:"user",content:message}],temperature:0.55,max_tokens:1200});
+  const history=Array.isArray(input.history)?input.history.slice(-12).filter(m=>m&&["user","assistant"].includes(m.role)&&typeof m.content==="string").map(m=>({role:m.role,content:m.content.slice(0,3000)})):[];\n  const conversation=history.length&&history[history.length-1].role==="user"&&history[history.length-1].content===message?history:[...history,{role:"user",content:message}];\n  const out=await env.AI.run(model,{messages:[{role:"system",content:system},...conversation],temperature:0.55,max_tokens:1600});
   // Jalur chat memakai teks biasa, bukan JSON terstruktur. Ini mencegah respons panjang
   // terpotong di tengah string lalu gagal diparse sebagai JSON.
   const extractText=value=>{
