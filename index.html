@@ -65,9 +65,22 @@ footer{font-size:10px;padding:0 2px}
 </style></head>
 <body><main>
 <header><div class="mark">S</div><div><h1>SAMOEDRA AI</h1><p>Asisten AI pribadi</p></div><select id="model" aria-label="Model AI" hidden><option value="@cf/meta/llama-3.3-70b-instruct-fp8-fast">SAMOEDRA AI</option></select><span id="status">Siap</span></header>
-<section id="feed" aria-live="polite"><div class="welcome" id="welcome"><strong>Halo, saya SAMOEDRA.</strong>Tanyakan apa saja. Percakapan ini menggunakan AI tanpa kredit OpenAI.</div></section>
+<section id="feed" aria-live="polite"><div class="welcome" id="welcome"><strong>SAMOEDRA AI BRAIN</strong>Pusat kendali AI untuk memahami tujuan, menyusun rencana, dan mengarahkan automation. Mulai dengan perintah yang ingin kamu selesaikan.</div></section>
 
-<details id="voice-panel" open><summary style="cursor:pointer;font-size:12px;color:#aebbd0">Voice Over Gemini · pengaturan opsional</summary><div style="display:grid;gap:7px;padding-top:8px">
+
+<details class="agent-panel" id="agent-panel">
+ <summary>🧠 Agen Pengembang · automation repository GitHub</summary>
+ <p class="agent-note">Agen dapat memeriksa dan mengubah file proyek yang diizinkan, lalu membuat commit dan memverifikasi hasilnya. Setiap tugas baru dijalankan setelah kamu menekan tombol. Maksimal 5 langkah per perintah.</p>
+ <label for="agent-key" style="display:block;font-size:11px;color:#c5d2e8;margin:8px 0 5px">Kunci akses agen · AGENT_ACCESS_KEY</label>
+ <input id="agent-key" type="password" autocomplete="off" placeholder="Masukkan kunci yang kamu pasang di Cloudflare">
+ <p class="agent-note">Kunci hanya disimpan sementara di tab ini. GITHUB_TOKEN tetap harus disimpan sebagai Secret di Cloudflare, jangan masukkan ke sini.</p>
+ <label for="agent-task" style="display:block;font-size:11px;color:#c5d2e8;margin:8px 0 5px">Perintah untuk agen</label>
+ <textarea id="agent-task" placeholder="Contoh: Audit arsitektur AI Brain dan automation. Temukan hambatan, susun prioritas, lalu perbaiki kode inti tanpa mengganggu fitur lain."></textarea>
+ <button id="agent-run" type="button">Jalankan Agen Otonom</button>
+ <div id="agent-status" class="agent-note" role="status">Belum ada tugas yang dijalankan.</div>
+ <div id="agent-output" class="agent-output" aria-live="polite"></div>
+</details>
+<details id="voice-panel"><summary style="cursor:pointer;font-size:12px;color:#aebbd0">Voice Over · fitur media opsional</summary><div style="display:grid;gap:7px;padding-top:8px">
  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong style="font-size:14px">SAMOEDRA NATURAL VOICE</strong><span style="font-size:10px;color:#9eacc4">Target aksen Klaten</span></div>
  <textarea id="voice-text" rows="2" placeholder="Naskah voice over..." style="width:100%;min-height:76px;resize:vertical;background:#0b1525;color:#eef3ff;border:1px solid #405675;border-radius:10px;padding:10px;font:inherit"></textarea>
  <select id="voice-speaker" aria-label="Karakter suara" style="background:#18263a;color:#eef3ff;border:1px solid #405675;border-radius:10px;padding:10px;font:inherit"><option value="Kore">Perempuan · Kore</option><option value="Aoede">Perempuan · Aoede</option><option value="Leda">Perempuan · Leda</option><option value="Zephyr">Perempuan · Zephyr</option><option value="Puck">Laki-laki · Puck</option><option value="Charon">Laki-laki · Charon</option><option value="Fenrir">Laki-laki · Fenrir</option><option value="Orus">Laki-laki · Orus</option></select>
@@ -82,21 +95,9 @@ footer{font-size:10px;padding:0 2px}
  <audio id="voice-player" controls style="display:none;width:100%"></audio>
  <a id="voice-download" download="samoedra-natural-voice.mp3" style="display:none">Unduh audio MP3</a>
 </div></details>
-<details class="agent-panel" id="agent-panel">
- <summary>🧠 Mode Agen Otonom · mengerjakan tugas di GitHub</summary>
- <p class="agent-note">Agen dapat memeriksa dan mengubah file proyek yang diizinkan, lalu membuat commit dan memverifikasi hasilnya. Setiap tugas baru dijalankan setelah kamu menekan tombol. Maksimal 5 langkah per perintah.</p>
- <label for="agent-key" style="display:block;font-size:11px;color:#c5d2e8;margin:8px 0 5px">Kunci akses agen · AGENT_ACCESS_KEY</label>
- <input id="agent-key" type="password" autocomplete="off" placeholder="Masukkan kunci yang kamu pasang di Cloudflare">
- <p class="agent-note">Kunci hanya disimpan sementara di tab ini. GITHUB_TOKEN tetap harus disimpan sebagai Secret di Cloudflare, jangan masukkan ke sini.</p>
- <label for="agent-task" style="display:block;font-size:11px;color:#c5d2e8;margin:8px 0 5px">Perintah untuk agen</label>
- <textarea id="agent-task" placeholder="Contoh: Periksa fitur unduh MP3, temukan penyebab masalah, lalu perbaiki tanpa mengubah fitur lain."></textarea>
- <button id="agent-run" type="button">Jalankan Agen Otonom</button>
- <div id="agent-status" class="agent-note" role="status">Belum ada tugas yang dijalankan.</div>
- <div id="agent-output" class="agent-output" aria-live="polite"></div>
-</details>
 <div class="quick-tools"><button type="button" id="animation-shortcut" class="tool-chip">✦ Animasi 2D</button><button type="button" id="storyboard-shortcut" class="tool-chip">▤ Buat Storyboard</button></div>
 <form id="form"><textarea id="prompt" rows="1" placeholder="Ketik perintah untuk SAMOEDRA..." aria-label="Pesan"></textarea><button id="send" type="submit">Kirim</button></form>
-<footer><span>Perintah otomatis • Voice Over tersedia</span><a href="#" id="clear">Hapus chat</a></footer>
+<footer><span>AI Brain • Automation • Workflow</span><a href="#" id="clear">Hapus chat</a></footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 <script>
