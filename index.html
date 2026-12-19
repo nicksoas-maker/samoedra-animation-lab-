@@ -319,7 +319,7 @@ form.addEventListener("submit",async e=>{e.preventDefault();const text=promptBox
  messages.push({role:"user",content:text});promptBox.value="";render();save();send.disabled=true;statusEl.textContent="SAMOEDRA bekerja…";
  const thinking=document.createElement("div");thinking.className="msg assistant";thinking.textContent="SAMOEDRA sedang memahami perintah…";feed.appendChild(thinking);feed.scrollTop=feed.scrollHeight;
  try{
-  const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"app-agent",model:modelSelect.value,message:text})});
+  const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"app-agent",model:modelSelect.value,message:text,history:messages.slice(-12)})});
   const data=await readJsonResponse(response);if(!response.ok||!data.ok)throw new Error(data.error||"AI Agent gagal menjalankan perintah.");
   if(data.action==="generate_animation"){
    latestAnimation={scenes:Array.isArray(data.scenes)?data.scenes:[]};
