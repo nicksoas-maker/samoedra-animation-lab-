@@ -46,9 +46,39 @@ Workflow GitHub Actions memvalidasi sintaks Worker dan studio.js, lalu memeriksa
 - Instruksi Claude meminta visual bergerak, variasi shot, subtitle sinkron, dan tidak menggunakan slideshow gambar diam.
 - Animasi 3D berbasis Blender hanya dapat dijalankan jika lingkungan Claude yang dipakai menyediakan workspace/terminal, Python, Blender (`bpy`), dan FFmpeg. SAMOEDRA menyiapkan arahan; ia tidak merender Blender/MP4 sendiri.
 
-
 ## Skill internal SAMOEDRA AI
 
-Skill reusable disimpan di `agent/skills/*.md` dan dibaca oleh Mode Agen saat memulai tugas. Runtime memuat seluruh daftar skill yang tersedia (hingga 30 entri termasuk memori proyek), bukan hanya sebagian awal daftar. AI Brain memilih kompetensi yang sesuai dengan permintaan; keberadaan dokumen skill adalah panduan kerja, bukan bukti bahwa integrasi eksternal atau kemampuan eksekusi tertentu sudah tersedia.
+Skill reusable berada di `agent/skills/*.md`. Daftar ini kini mencakup 27 panduan:
+- AI Agent Orchestration
+- Tool Execution
+- Advanced Problem Solving
+- Browser Automation
+- Workflow Automation
+- Prompt Engineering
+- Image Generation
+- Video Production
+- 2D Animation
+- API Integration
+- Automation Architecture
+- Content Writing
+- Creative Storytelling
+- Data Analysis
+- Debugging
+- Learning Explanation
+- Mobile Product Design
+- Product Management
+- Quality Assurance
+- Research & Fact Check
+- Security & Privacy
+- Self Extension
+- Software Development
+- Strategic Planning
+- Visual Direction
+- Web App UX
+- YouTube Production
 
-Prinsip skill: prosedur harus dapat dijalankan, menyebutkan prasyarat, batas kemampuan, langkah verifikasi, dan cara melaporkan kegagalan. Skill tidak boleh menginstruksikan pembocoran secret, akses tanpa izin, atau klaim hasil yang belum diverifikasi.
+Mode Agen memuat dokumen skill dari repository sebagai konteks panduan. Dokumen skill bukan modul executable dengan sendirinya: tindakan nyata hanya dapat dilakukan jika runtime memiliki tool yang sesuai, kredensial/izin yang diperlukan, dan jalur eksekusi yang terimplementasi. Skill Browser Automation, misalnya, tidak memberi browser runtime secara otomatis. Skill Tool Execution mengharuskan agen memeriksa tool yang benar-benar tersedia dan memverifikasi hasil.
+
+AI Brain harus memilih panduan yang relevan terhadap tujuan pengguna, mengurutkan pekerjaan berdasarkan dependensi, menjalankan hanya tindakan yang didukung, lalu memverifikasi dan melaporkan hasil serta blocker secara jujur. Voice Over tetap menjadi skill internal tersembunyi dan hanya digunakan saat diminta secara eksplisit.
+
+Prinsip skill: prosedur harus menyebutkan prasyarat, batas kemampuan, langkah verifikasi, dan cara melaporkan kegagalan. Skill tidak boleh menginstruksikan pembocoran secret, akses tanpa izin, atau klaim hasil yang belum diverifikasi.
