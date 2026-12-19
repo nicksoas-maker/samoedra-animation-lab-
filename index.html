@@ -82,13 +82,34 @@ footer{font-size:10px;padding:0 2px}
 const API="https://samoedra-animation-lab.nicksoas.workers.dev";
 const feed=document.querySelector("#feed"),form=document.querySelector("#form"),promptBox=document.querySelector("#prompt"),send=document.querySelector("#send"),statusEl=document.querySelector("#status"),modelSelect=document.querySelector("#model");
 const MODEL_KEY="samoedra_chat_model";const savedModel=localStorage.getItem(MODEL_KEY);if(savedModel&&[...modelSelect.options].some(o=>o.value===savedModel))modelSelect.value=savedModel;modelSelect.addEventListener("change",()=>{localStorage.setItem(MODEL_KEY,modelSelect.value);statusEl.textContent="Model diganti";});
-let latestVoiceUrl=null;let latestAnimation=null;let latestStoryboard=[];let animationFrame=null;let messages=[];try{messages=JSON.parse(localStorage.getItem("samoedra_chat_history")||"[]");if(!Array.isArray(messages))messages=[]}catch{messages=[]}
+let latestVoiceUrl=null;let latestVoiceBlob=null;let latestAnimation=null;let latestStoryboard=[];let animationFrame=null;let messages=[];try{messages=JSON.parse(localStorage.getItem("samoedra_chat_history")||"[]");if(!Array.isArray(messages))messages=[]}catch{messages=[]}
+async function downloadVoiceMp3(event){
+ if(event)event.preventDefault();
+ if(!latestVoiceBlob){voiceStatus.textContent="Audio MP3 belum tersedia. Buat Voice Over terlebih dahulu.";return}
+ const filename="samoedra-gemini-voice.mp3";
+ try{
+  const file=new File([latestVoiceBlob],filename,{type:"audio/mpeg"});
+  if(typeof navigator.share==="function"&&typeof navigator.canShare==="function"&&navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:"Voice Over SAMOEDRA",text:"Audio MP3 hasil Voice Over"});
+   voiceStatus.textContent="Pilih Simpan ke perangkat pada menu berbagi untuk menyimpan MP3.";
+   return;
+  }
+ }catch(error){
+  if(error&&error.name==="AbortError")return;
+ }
+ const tempUrl=URL.createObjectURL(latestVoiceBlob);
+ const link=document.createElement("a");
+ link.href=tempUrl;link.download=filename;link.rel="noopener";link.style.display="none";
+ document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(tempUrl),60000);
+ voiceStatus.textContent="Unduhan MP3 dimulai. Periksa folder Download di perangkat.";
+}
 function render(){
  if(animationFrame)cancelAnimationFrame(animationFrame);
  feed.innerHTML="";
  if(!messages.length&&!latestAnimation&&!latestVoiceUrl&&!latestStoryboard.length){feed.innerHTML='<div class="welcome"><strong>Halo, saya SAMOEDRA.</strong>Tanyakan apa saja. Percakapan ini menggunakan AI tanpa kredit OpenAI.</div>';return}
  for(const m of messages){const el=document.createElement("div");el.className="msg "+(m.role==="user"?"user":"assistant");el.textContent=m.content;feed.appendChild(el)}
- if(latestVoiceUrl){const card=document.createElement("div");card.className="audio-result";const label=document.createElement("strong");label.textContent="Voice Over siap diputar";const audio=document.createElement("audio");audio.controls=true;audio.src=latestVoiceUrl;const link=document.createElement("a");link.href=latestVoiceUrl;link.download="samoedra-voice-over.mp3";link.textContent="Unduh audio MP3";card.append(label,audio,link);feed.appendChild(card)}
+ if(latestVoiceUrl){const card=document.createElement("div");card.className="audio-result";const label=document.createElement("strong");label.textContent="Voice Over siap diputar";const audio=document.createElement("audio");audio.controls=true;audio.src=latestVoiceUrl;const link=document.createElement("a");link.href=latestVoiceUrl;link.download="samoedra-gemini-voice.mp3";link.textContent="Unduh audio MP3";link.addEventListener("click",downloadVoiceMp3);card.append(label,audio,link);feed.appendChild(card)}
  if(latestStoryboard.length){
   const board=document.createElement("section");board.className="animation-result";
   const title=document.createElement("strong");title.textContent="Storyboard Bagong · "+latestStoryboard.length+" adegan";board.appendChild(title);
@@ -259,11 +280,12 @@ async function generateVoice(){
   const mp3Blob=new Blob(mp3Chunks,{type:"audio/mpeg"});
   const url=URL.createObjectURL(mp3Blob);
   if(latestVoiceUrl)URL.revokeObjectURL(latestVoiceUrl);
-  latestVoiceUrl=url;voicePlayer.src=url;voicePlayer.style.display="block";voiceDownload.href=url;voiceDownload.download="samoedra-gemini-voice.mp3";voiceDownload.style.display="inline";voiceStatus.textContent="Audio siap · MP3 128 kbps · "+(data.provider||"Google Gemini TTS");
+  latestVoiceBlob=mp3Blob;latestVoiceUrl=url;voicePlayer.src=url;voicePlayer.style.display="block";voiceDownload.href=url;voiceDownload.download="samoedra-gemini-voice.mp3";voiceDownload.style.display="inline";voiceStatus.textContent="Audio siap · MP3 128 kbps · "+(data.provider||"Google Gemini TTS");
   return "Voice Over berhasil dibuat. Audio siap diputar atau diunduh.";
  }finally{voiceBtn.disabled=false}
 }
 voiceBtn.addEventListener("click",async()=>{try{await generateVoice()}catch(error){voiceStatus.textContent="Belum berhasil: "+error.message}});
+voiceDownload.addEventListener("click",downloadVoiceMp3);
 
 document.querySelector("#storyboard-shortcut").addEventListener("click",async()=>{
  const narration=voiceText.value.trim();
