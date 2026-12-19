@@ -2,14 +2,16 @@
 
 ## Layanan yang digunakan
 - **OpenAI (ChatGPT API):** naskah video panjang dan storyboard multi-adegan.
-- **OpenAI:** gambar AI (memerlukan akses dan kuota API).
+- **Cloudflare Workers AI (FLUX.1 schnell):** provider utama untuk gambar AI melalui binding `AI`; memakai kuota Workers AI akun Cloudflare dan tidak memerlukan `OPENAI_API_KEY` untuk jalur ini.
+- **OpenAI:** provider gambar cadangan opsional (memerlukan akses dan kuota API).
 - **ElevenLabs:** voice-over MP3.
 - **Claude AI:** menerima paket proyek dan instruksi produksi. Render MP4 tidak otomatis dijamin oleh integrasi Claude; gunakan kemampuan video yang benar-benar tersedia pada akun/alat yang dipakai.
 
 ## Cloudflare Worker secrets
 Tambahkan secrets berikut di Cloudflare Worker:
-1. `OPENAI_API_KEY` — untuk naskah, storyboard, dan gambar AI.
+1. `OPENAI_API_KEY` — opsional untuk fitur OpenAI dan fallback gambar; tidak diperlukan untuk chat Workers AI atau gambar FLUX Cloudflare.
 2. `ELEVENLABS_API_KEY` — untuk menghasilkan voice-over MP3.
+3. `AGENT_ACCESS_KEY` dan `GITHUB_TOKEN` — hanya jika ingin memakai Mode Agen Otonom untuk memeriksa dan mengubah file repository. Simpan keduanya sebagai Worker Secrets.
 
 Jangan memasukkan API key ke file frontend, APK, GitHub publik, atau chat. Atur melalui Cloudflare Dashboard → Workers & Pages → SAMOEDRA Worker → Settings → Variables and Secrets.
 
@@ -21,10 +23,17 @@ Jangan memasukkan API key ke file frontend, APK, GitHub publik, atau chat. Atur 
 5. Siapkan paket Claude. File JSON memuat aset gambar/audio sebagai base64; file dapat menjadi besar. Unggah file JSON dan instruksi ke Claude, lalu lampirkan jika platform meminta aset terpisah.
 
 ## Batasan dan biaya
-- OpenAI API dan ElevenLabs tunduk pada kuota dan ketentuan akun masing-masing; jangan menganggap selalu gratis.
+- Workers AI FLUX.1 schnell menggunakan kuota Workers AI akun Cloudflare; kuota gratis terbatas dan dapat berubah sesuai paket/ketentuan Cloudflare. OpenAI API dan ElevenLabs tunduk pada kuota dan ketentuan akun masing-masing; jangan menganggap selalu gratis.
 - Riset YouTube tidak memperoleh angka volume pencarian resmi. Skor peluang merupakan estimasi.
 - Paket Claude adalah handoff aset, timeline, timecode, dan instruksi produksi long-form. Aplikasi mendukung target 3–10 menit, dengan default 4 menit dan rasio 16:9. SAMOEDRA tidak menyatakan bahwa Claude API dapat menghasilkan MP4 jika fitur itu tidak tersedia.
 - Video final dan upload YouTube dilakukan pada layanan produksi yang mendukungnya dan secara manual oleh pengguna.
+
+## Otak AI dan automation
+
+- SAMOEDRA AI Core menerima riwayat percakapan terbaru agar konteks tidak hilang di setiap pesan. Riwayat ini tersimpan lokal di browser pengguna.
+- Mode Agen Otonom bekerja pada repository GitHub yang telah ditetapkan. Agen dapat membaca daftar file yang diizinkan, memeriksa kode, menulis perubahan, membuat commit, lalu membaca ulang hasilnya untuk verifikasi.
+- Agen memerlukan Worker Secrets `AGENT_ACCESS_KEY` dan `GITHUB_TOKEN`, serta binding Workers AI `AI`. Setiap tugas dijalankan setelah pengguna menekan tombol. Batas kerja per permintaan adalah lima langkah untuk menjaga waktu eksekusi dan biaya tetap terkendali.
+- Agen repository bukan automation universal untuk semua aplikasi eksternal. Integrasi email, kalender, YouTube publishing, dan layanan lain memerlukan konektor/izin terpisah.
 
 ## Pemeriksaan
 Workflow GitHub Actions memvalidasi sintaks Worker dan studio.js, lalu memeriksa konfigurasi OpenAI. Workflow website dan Android berjalan terpisah.
