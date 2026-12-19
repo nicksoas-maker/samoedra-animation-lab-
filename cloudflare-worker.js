@@ -16,7 +16,20 @@ export default{async fetch(request,env){if(request.method==="OPTIONS")return new
 
 if(action==="app-agent"){
  const message=String(input.message||"").trim().slice(0,5000);if(!message)return json({error:"Perintah masih kosong."},400);
- // Voice Over hanya dijalankan dari panel media khusus, bukan mengambil alih percakapan AI Brain.
+ // Skill internal Voice Over: hanya aktif jika pengguna secara eksplisit meminta audio/narasi suara.
+ const voiceIntent=/voice[\\s-]?over|buat\\s+audio|jadikan\\s+audio|ubah\\s+(?:naskah|teks).*suara|bacakan|narasikan/i.test(message);
+ if(voiceIntent){
+  const label=message.match(/(?:naskah(?:\\s+ini)?|teks(?:\\s+ini)?|script)\\s*[:：]\\s*/i);
+  let script=label?message.slice(label.index+label[0].length).trim():"";
+  if(!script){
+   script=message.replace(/^(?:tolong\\s*)?(?:buatkan?|bikin|hasilkan|generate)\\s+(?:sebuah\\s+)?(?:voice[\\s-]?over|audio|narasi)(?:\\s+dari\\s+naskah\\s+ini)?[.!\\s-]*/i,"").trim();
+  }
+  script=script.replace(/^["'“”]+|["'“”]+$/g,"").trim();
+  if(!script||script.length<20)return json({ok:true,action:"chat",reply:"Skill Voice Over siap digunakan. Tempelkan naskah setelah tulisan 'Naskah:' agar saya bisa mengubahnya menjadi audio. Fitur ini tidak perlu dibuka dari panel."});
+  const male=/suara\\s+(?:pria|laki-laki)|cowok|male/i.test(message);
+  const style=/misteri|mencekam|horor|seram/i.test(message)?"Speak Indonesian with a subtle authentic Klaten accent, calm, deep, restrained and suspenseful, with deliberate pauses.":/dokumenter|documentary/i.test(message)?"Speak Indonesian with a subtle authentic Klaten accent, confident documentary narrator, clear emphasis and measured pacing.":/santai|ramah|percakapan/i.test(message)?"Speak Indonesian with a subtle authentic Klaten accent, warm, friendly, expressive and conversational.":"Natural Indonesian speech with a subtle, authentic Klaten Central Javanese accent. Warm, relaxed, lightly medok but not exaggerated. Conversational pacing, varied intonation, natural pauses and clear pronunciation.";
+  return json({ok:true,action:"generate_voice",text:script,voice_name:male?"Puck":"Kore",style,provider:"SAMOEDRA AI Core",execution:"internal-skill"});
+ }
  const animationIntent=/animasi\s*2d|buat(?:kan)?\s+animasi|animasikan|buat\s+adegan\s+bergerak|ubah\s+cerita.*animasi/i.test(message);
  if(animationIntent){
   if(!env.AI)return json({error:"Workers AI belum aktif pada Cloudflare Worker."},503);
@@ -37,7 +50,7 @@ if(action==="app-agent"){
  }
  if(!env.AI)return json({error:"Workers AI belum aktif pada Cloudflare Worker."},503);
  const models=["@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/meta/llama-3.1-8b-instruct-fast"];
- const system="Kamu adalah SAMOEDRA AI BRAIN, pusat kendali utama SAMOEDRA AI. Prioritasmu memahami tujuan pengguna, menjaga konteks, menyusun rencana kerja yang masuk akal, menghubungkan pekerjaan dengan fitur aplikasi yang tepat, dan menjelaskan langkah eksekusi dengan jujur. Jawab dalam Bahasa Indonesia alami, cerdas, ringkas, dan praktis. Gunakan riwayat percakapan dan keputusan sebelumnya; jangan meminta pengguna mengulang informasi yang sudah ada. Jika pengguna meminta automation, uraikan tujuan, prasyarat, urutan kerja, dan hasil yang akan diverifikasi. Jangan mengalihkan setiap perintah menjadi Voice Over; Voice Over hanya dibuat jika pengguna secara jelas memilih fitur Voice Over khusus. Bedakan perencanaan dari eksekusi: jangan mengaku telah menjalankan tugas, mengubah file, membuat gambar, mengunggah video, atau menghubungkan layanan sebelum tool terkait benar-benar berhasil. Untuk weton, bedakan tradisi/kepercayaan Jawa dari fakta ilmiah dan jangan menyajikan ramalan sebagai kepastian. Jangan keluarkan JSON atau kode kecuali diminta; gunakan teks percakapan yang mudah dibaca.";
+ const system="Kamu adalah SAMOEDRA AI BRAIN, pusat kendali utama SAMOEDRA AI. Prioritasmu memahami tujuan pengguna, menjaga konteks, menyusun rencana kerja yang masuk akal, menghubungkan pekerjaan dengan fitur aplikasi yang tepat, dan menjelaskan langkah eksekusi dengan jujur. Jawab dalam Bahasa Indonesia alami, cerdas, ringkas, dan praktis. Gunakan riwayat percakapan dan keputusan sebelumnya; jangan meminta pengguna mengulang informasi yang sudah ada. Jika pengguna meminta automation, uraikan tujuan, prasyarat, urutan kerja, dan hasil yang akan diverifikasi. Jangan mengalihkan setiap perintah menjadi Voice Over. Voice Over adalah skill internal yang tersembunyi: aktifkan hanya saat pengguna secara eksplisit meminta voice over, audio, membacakan, atau narasi suara. Jika pengguna menyertakan naskah, teruskan ke skill Voice Over; jika naskah belum ada, minta pengguna menempelkannya. Jangan tampilkan panel Voice Over atau menawarkan fitur itu tanpa diminta. Bedakan perencanaan dari eksekusi: jangan mengaku telah menjalankan tugas, mengubah file, membuat gambar, mengunggah video, atau menghubungkan layanan sebelum tool terkait benar-benar berhasil. Untuk weton, bedakan tradisi/kepercayaan Jawa dari fakta ilmiah dan jangan menyajikan ramalan sebagai kepastian. Jangan keluarkan JSON atau kode kecuali diminta; gunakan teks percakapan yang mudah dibaca.";
  let last="";
  for(const model of models){try{
   const history=Array.isArray(input.history)?input.history.slice(-12).filter(m=>m&&["user","assistant"].includes(m.role)&&typeof m.content==="string").map(m=>({role:m.role,content:m.content.slice(0,3000)})):[];
