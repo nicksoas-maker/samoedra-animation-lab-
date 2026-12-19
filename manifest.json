@@ -1,12 +1,12 @@
 {
-  "name": "SAMOEDRA AI Video Studio",
-  "short_name": "SAMOEDRA",
+  "name": "NEXUS — AI Brain & Autonomous Agent",
+  "short_name": "NEXUS",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0c0c15",
   "theme_color": "#10101c",
-  "description": "Studio produksi video panjang YouTube: script, ElevenLabs voice-over, storyboard, dan paket Claude AI.",
+  "description": "NEXUS adalah AI Brain dan autonomous agent untuk menghubungkan skill, tools, memori, dan automation.",
   "icons": [
     {
       "src": "icon.svg",
