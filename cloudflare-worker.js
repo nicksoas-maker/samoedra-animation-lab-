@@ -67,7 +67,7 @@ if(action==="app-agent"){
   return json({ok:true,action:"generate_voice",text:script,voice_name:male?"Puck":"Kore",style,provider:"SAMOEDRA AI Core",execution:"internal-skill"});
  }
  const imageNegative=/(?:\b(?:jangan|tidak|tak|stop|batalkan|nonaktifkan|matikan|don't|dont|do not)\b.{0,55}\b(?:gambar|image|ilustrasi|foto|thumbnail|poster|cover)\b|\b(?:gambar|image|ilustrasi|foto|thumbnail|poster|cover)\b.{0,40}\b(?:jangan|tidak|tak|stop|batalkan|nonaktifkan|matikan)\b)/i.test(message);
- const imageIntent=!imageNegative&&(/\b(?:buatkan?|bikinkan?|hasilkan|generate|ciptakan|create|draw|ilustrasikan)\b.{0,90}\b(?:gambar|image|ilustrasi|foto|thumbnail|poster|cover|wallpaper)\b|\b(?:gambar|image|ilustrasi|foto|thumbnail|poster|cover|wallpaper)\b.{0,90}\b(?:buatkan?|bikinkan?|hasilkan|generate|ciptakan|create|draw)\b|^\s*(?:gambar|image)\s+/i.test(message));
+ const imageIntent=!imageNegative&&(/\b(?:buat(?:kan)?|bikin(?:kan)?|hasilkan|generate|ciptakan|create|draw|ilustrasikan)\b.{0,90}\b(?:gambar|image|ilustrasi|foto|thumbnail|poster|cover|wallpaper)\b|\b(?:gambar|image|ilustrasi|foto|thumbnail|poster|cover|wallpaper)\b.{0,90}\b(?:buat(?:kan)?|bikin(?:kan)?|hasilkan|generate|ciptakan|create|draw)\b|^\s*(?:gambar|image)\s+/i.test(message));
  if(imageIntent)return json({ok:true,action:"generate_image",prompt:message,aspect_ratio:/\b(16:9|landscape|horizontal)\b/i.test(message)?"16:9":/\b(1:1|square|persegi)\b/i.test(message)?"1:1":"9:16"});
  const animationIntent=/animasi\s*2d|buat(?:kan)?\s+animasi|animasikan|buat\s+adegan\s+bergerak|ubah\s+cerita.*animasi/i.test(message);
  if(animationIntent){
