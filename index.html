@@ -165,7 +165,7 @@ footer a{color:#9d9aff;text-decoration:none}
 const API="https://samoedra-animation-lab.nicksoas.workers.dev";
 const feed=document.querySelector("#feed"),form=document.querySelector("#form"),promptBox=document.querySelector("#prompt"),send=document.querySelector("#send"),statusEl=document.querySelector("#status"),modelSelect=document.querySelector("#model");
 const MODEL_KEY="samoedra_chat_model";const savedModel=localStorage.getItem(MODEL_KEY);if(savedModel&&[...modelSelect.options].some(o=>o.value===savedModel))modelSelect.value=savedModel;modelSelect.addEventListener("change",()=>{localStorage.setItem(MODEL_KEY,modelSelect.value);statusEl.textContent="Model diganti";});
-let latestVoiceUrl=null;let latestVoiceBlob=null;let latestAnimation=null;let latestStoryboard=[];let animationFrame=null;let messages=[];try{messages=JSON.parse(localStorage.getItem("samoedra_chat_history")||"[]");if(!Array.isArray(messages))messages=[]}catch{messages=[]}
+let latestVoiceUrl=null;let latestVoiceBlob=null;let latestImage=null;let latestAnimation=null;let latestStoryboard=[];let animationFrame=null;let messages=[];try{messages=JSON.parse(localStorage.getItem("samoedra_chat_history")||"[]");if(!Array.isArray(messages))messages=[]}catch{messages=[]}
 async function saveVoiceBlobToAndroid(blob,filename){
  const bridge=window.SamoedraAndroid;
  if(!bridge||typeof bridge.startSaveFile!=="function"||typeof bridge.appendSaveFileChunk!=="function"||typeof bridge.finishSaveFile!=="function")return false;
@@ -215,9 +215,17 @@ async function downloadVoiceMp3(event){
 function render(){
  if(animationFrame)cancelAnimationFrame(animationFrame);
  feed.innerHTML="";
- if(!messages.length&&!latestAnimation&&!latestVoiceUrl&&!latestStoryboard.length){feed.innerHTML='<div class="welcome"><strong>Selamat datang di NEXUS.</strong>AI Brain untuk membantu merencanakan, menganalisis, dan menyelesaikan pekerjaanmu.</div>';return}
+ if(!messages.length&&!latestAnimation&&!latestVoiceUrl&&!latestImage&&!latestStoryboard.length){feed.innerHTML='<div class="welcome"><strong>Selamat datang di NEXUS.</strong>AI Brain untuk membantu merencanakan, menganalisis, dan menyelesaikan pekerjaanmu.</div>';return}
  for(const m of messages){const el=document.createElement("div");el.className="msg "+(m.role==="user"?"user":"assistant");el.textContent=m.content;feed.appendChild(el)}
  if(latestVoiceUrl){const card=document.createElement("div");card.className="audio-result";const label=document.createElement("strong");label.textContent="Voice Over siap diputar";const audio=document.createElement("audio");audio.controls=true;audio.src=latestVoiceUrl;const link=document.createElement("a");link.href=latestVoiceUrl;link.download="samoedra-gemini-voice.mp3";link.textContent="Unduh audio MP3";link.addEventListener("click",downloadVoiceMp3);card.append(label,audio,link);feed.appendChild(card)}
+ if(latestImage){
+  const card=document.createElement("section");card.className="animation-result";
+  const title=document.createElement("strong");title.textContent="Gambar hasil NEXUS";
+  const img=document.createElement("img");img.src="data:"+latestImage.mime_type+";base64,"+latestImage.image_base64;img.alt="Gambar hasil generasi NEXUS";img.style.cssText="display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;border-radius:12px;margin-top:10px;background:#0b1525";
+  const link=document.createElement("a");link.href=img.src;link.download="nexus-generated-image."+(latestImage.mime_type==="image/png"?"png":latestImage.mime_type==="image/svg+xml"?"svg":"jpg");link.textContent="Unduh gambar";link.style.cssText="display:inline-block;margin-top:10px;color:#b8aaff";
+  const note=document.createElement("p");note.className="animation-caption";note.textContent="Model: "+(latestImage.model||"model gambar")+" · "+(latestImage.provider||"provider");
+  card.append(title,img,link,note);feed.appendChild(card);
+ }
  if(latestStoryboard.length){
   const board=document.createElement("section");board.className="animation-result";
   const title=document.createElement("strong");title.textContent="Storyboard Bagong · "+latestStoryboard.length+" adegan";board.appendChild(title);
@@ -383,7 +391,14 @@ form.addEventListener("submit",async e=>{e.preventDefault();const text=promptBox
  try{
   const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"app-agent",model:modelSelect.value,message:text,history:messages.slice(-12)})});
   const data=await readJsonResponse(response);if(!response.ok||!data.ok)throw new Error(data.error||"AI Agent gagal menjalankan perintah.");
-  if(data.action==="generate_animation"){
+  if(data.action==="generate_image"){
+   statusEl.textContent="NEXUS sedang membuat gambar…";
+   const imageResponse=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"generate-image",prompt:data.prompt,aspect_ratio:data.aspect_ratio})});
+   const imageData=await readJsonResponse(imageResponse);
+   if(!imageResponse.ok||!imageData.image_base64)throw new Error(imageData.error||"Generator gambar tidak mengembalikan file gambar.");
+   latestImage=imageData;
+   messages.push({role:"assistant",content:"Gambar berhasil dibuat menggunakan "+(imageData.provider||"generator gambar")+"."});
+  }else if(data.action==="generate_animation"){
    latestAnimation={scenes:Array.isArray(data.scenes)?data.scenes:[]};
    messages.push({role:"assistant",content:"Rencana animasi 2D berhasil dibuat. Pratinjau gerak ditampilkan di bawah."});
   }else if(data.action==="generate_voice"){
