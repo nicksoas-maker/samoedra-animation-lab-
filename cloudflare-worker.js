@@ -48,17 +48,17 @@ export default{async fetch(request,env){if(request.method==="OPTIONS")return new
 if(action==="app-agent"){
  const message=String(input.message||"").trim().slice(0,5000);if(!message)return json({error:"Perintah masih kosong."},400);
  // Voice Over adalah skill tersembunyi. Isi naskah tidak boleh dianggap sebagai instruksi pembatalan.
- const commandHead=message.split(/\\n|(?:naskah|teks|script)\\s*[:：]/i)[0].slice(0,180);
- const voiceNegative=/^\\s*(?:(?:tolong\\s+)?(?:jangan|tidak|tak|stop|berhenti|batalkan|nonaktifkan|matikan|sembunyikan|hide|disable|don't|dont|do not)\\b.{0,100}\\b(?:voice[\\s-]?over|audio|narasi suara|suara)\\b|(?:voice[\\s-]?over|audio|narasi suara)\\b.{0,80}\\b(?:jangan|tidak|tak|stop|berhenti|batalkan|nonaktifkan|matikan|sembunyikan|hide|disable)\\b)/i.test(commandHead);
+ const commandHead=message.split(/\n|(?:naskah|teks|script)\s*[:：]/i)[0].slice(0,180);
+ const voiceNegative=/^\s*(?:(?:tolong\s+)?(?:jangan|tidak|tak|stop|berhenti|batalkan|nonaktifkan|matikan|sembunyikan|hide|disable|don't|dont|do not)\b.{0,100}\b(?:voice[\s-]?over|audio|narasi suara|suara)\b|(?:voice[\s-]?over|audio|narasi suara)\b.{0,80}\b(?:jangan|tidak|tak|stop|berhenti|batalkan|nonaktifkan|matikan|sembunyikan|hide|disable)\b)/i.test(commandHead);
  if(voiceNegative){
   return json({ok:true,action:"chat",reply:"Baik, Voice Over tidak dibuat. Saya lanjutkan tugas lainnya."});
  }
- const voiceIntent=/voice[\\s-]?over|buat\\s+audio|jadikan\\s+audio|ubah\\s+(?:naskah|teks).*suara|bacakan|narasikan|buatkan?\\s+narasi\\s+suara/i.test(message);
+ const voiceIntent=/voice[\s-]?over|buat\s+audio|jadikan\s+audio|ubah\s+(?:naskah|teks).*suara|bacakan|narasikan|buatkan?\s+narasi\s+suara/i.test(message);
  if(voiceIntent){
-  const label=message.match(/(?:naskah(?:\\s+(?:ini|berikut))?|teks(?:\\s+(?:ini|berikut))?|script)\\s*[:：]\\s*/i);
+  const label=message.match(/(?:naskah(?:\s+(?:ini|berikut))?|teks(?:\s+(?:ini|berikut))?|script)\s*[:：]\s*/i);
   let script=label?message.slice(label.index+label[0].length).trim():"";
   if(!script){
-   script=message.replace(/^\\s*(?:tolong\\s*)?(?:buatkan?|bikin(?:kan)?|hasilkan|generate|ubah|jadikan|bacakan|narasikan)\\s+(?:sebuah\\s+)?(?:voice[\\s-]?over|audio|narasi(?:\\s+suara)?)(?:\\s+(?:dari|untuk)\\s+naskah(?:\\s+(?:ini|berikut))?)?\\s*[:：-]?\\s*/i,"").trim();
+   script=message.replace(/^\s*(?:tolong\s*)?(?:buatkan?|bikin(?:kan)?|hasilkan|generate|ubah|jadikan|bacakan|narasikan)\s+(?:sebuah\s+)?(?:voice[\s-]?over|audio|narasi(?:\s+suara)?)(?:\s+(?:dari|untuk)\s+naskah(?:\s+(?:ini|berikut))?)?\s*[:：-]?\s*/i,"").trim();
   }
   script=script.replace(/^["'“”]+|["'“”]+$/g,"").trim();
   if(!script||script.length<20)return json({ok:true,action:"chat",reply:"Saya siap membuat Voice Over. Kirim naskahnya langsung, atau tulis 'Naskah:' lalu tempel teks yang ingin dibacakan."});
