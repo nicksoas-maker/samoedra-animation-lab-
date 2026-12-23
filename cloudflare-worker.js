@@ -260,7 +260,10 @@ if(action==="generate-elevenlabs-voice"){
  return json({audio_base64:btoa(binary),mime_type:"audio/mpeg",voice_id:voiceId,model:modelId,provider:"ElevenLabs",delivery_style:style});
 }
 if(action==="generate-image"){
+ // Moderasi lokal sengaja tidak memakai daftar kata terlarang: kata sensitif dalam konteks seni
+ // tidak otomatis ditolak. Prompt pengguna dipertahankan; kebijakan keselamatan provider tetap berlaku.
  const prompt=String(input.prompt||"").trim().slice(0,1800);if(!prompt)return json({error:"Prompt visual kosong."},400);
+ const isProviderSafetyRefusal=message=>/safety(?: policy| filter)?|content[- ]?policy|moderation|prompt.{0,20}(?:blocked|rejected)|(?:blocked|rejected).{0,20}prompt|prohibited content|unsafe content/i.test(String(message||""));
  const ratio=["9:16","16:9","1:1"].includes(input.aspect_ratio)?input.aspect_ratio:"9:16";const imageSize=ratio==="16:9"?"1536x1024":ratio==="1:1"?"1024x1024":"1024x1536";const imageWidth=ratio==="16:9"?1365:768;const imageHeight=ratio==="1:1"?768:ratio==="16:9"?768:1365;
  let cloudflareImageError="Workers AI image model belum tersedia.";
  // Gunakan FLUX.1 schnell melalui binding AI terlebih dahulu: tidak perlu API key tambahan.
@@ -272,7 +275,11 @@ if(action==="generate-image"){
    const fluxImage=String(flux?.image||"");
    if(fluxImage)return json({image_base64:fluxImage,mime_type:"image/jpeg",model:"@cf/black-forest-labs/flux-1-schnell",provider:"Cloudflare Workers AI",quota_note:"Menggunakan kuota Workers AI akun Cloudflare."});
    cloudflareImageError="FLUX.1 schnell tidak mengembalikan data gambar.";
-  }catch(error){cloudflareImageError=String(error?.message||error).slice(0,300)}
+  }catch(error){
+   cloudflareImageError=String(error?.message||error).slice(0,300);
+   // Jangan pindahkan prompt yang ditolak oleh kebijakan provider ke provider lain.
+   if(isProviderSafetyRefusal(cloudflareImageError))return json({error:"Provider gambar menolak permintaan ini berdasarkan kebijakan keselamatannya. Coba ubah hanya bagian prompt yang bermasalah; NEXUS tidak menghapus atau mengganti ide kreatif yang aman.",reason:"provider_safety"},422);
+  }
  }
  let openaiImageError="Provider berbayar dinonaktifkan; hanya jalur gratis yang digunakan.";
  // Jalur gratis tanpa API key tambahan; tidak memakai provider berbayar.
@@ -282,7 +289,7 @@ if(action==="generate-image"){
   "https://gen.pollinations.ai/image/"+promptPath+"?model=flux&width="+imageWidth+"&height="+imageHeight+"&nologo=true",
   "https://image.pollinations.ai/prompt/"+promptPath+"?width="+imageWidth+"&height="+imageHeight+"&model=flux&nologo=true"
  ];
- for(const fallbackUrl of fallbackUrls){try{const fr=await fetch(fallbackUrl,{signal:AbortSignal.timeout(30000)});const contentType=String(fr.headers.get("content-type")||"");if(fr.ok&&contentType.startsWith("image/")){const bytes=new Uint8Array(await fr.arrayBuffer());let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return json({image_base64:btoa(binary),mime_type:contentType,model:"flux",provider:"Public image fallback"})}fallbackError="HTTP "+fr.status+" ("+contentType+")"}catch(e){fallbackError=e.message}}
+ for(const fallbackUrl of fallbackUrls){try{const fr=await fetch(fallbackUrl,{signal:AbortSignal.timeout(30000)});const contentType=String(fr.headers.get("content-type")||"");if(fr.ok&&contentType.startsWith("image/")){const bytes=new Uint8Array(await fr.arrayBuffer());let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return json({image_base64:btoa(binary),mime_type:contentType,model:"flux",provider:"Public image fallback"})}fallbackError="HTTP "+fr.status+" ("+contentType+")";if([400,422].includes(fr.status)){let detail="";try{detail=(await fr.clone().text()).slice(0,500)}catch{}if(isProviderSafetyRefusal(detail))return json({error:"Provider gambar menolak permintaan ini berdasarkan kebijakan keselamatannya. Coba ubah hanya bagian prompt yang bermasalah; NEXUS tidak menghapus atau mengganti ide kreatif yang aman.",reason:"provider_safety"},422)}}catch(e){fallbackError=e.message}}
  return json({error:"Generator gambar gratis sedang tidak tersedia. Tidak ada gambar palsu yang ditampilkan.",diagnostics:{cloudflare:cloudflareImageError,fallback:fallbackError}},503);
 
 }
