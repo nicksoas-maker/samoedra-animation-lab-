@@ -224,12 +224,12 @@ if(action==="generate-gemini-voice"){
  const model=env.GEMINI_TTS_MODEL||"gemini-2.5-flash-preview-tts";
  const prompt="Speak the following narration in natural Bahasa Indonesia. Aim for a subtle, authentic Klaten area Central Javanese accent, lightly medok but not exaggerated. "+style+" Use expressive but believable intonation, natural pauses, clear pronunciation, and a warm human pace. Do not translate, add, or omit words. Text: "+text;
  const url="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
- const r=await fetch(url,{method:"POST",headers:{"x-goog-api-key":env.GEMINI_API_KEY,"Content-Type":"application/json"},signal:AbortSignal.timeout(120000),body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}})});
+ let r;try{r=await fetch(url,{method:"POST",headers:{"x-goog-api-key":env.GEMINI_API_KEY,"Content-Type":"application/json"},signal:AbortSignal.timeout(120000),body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}})});}catch(error){const message=String(error?.message||error);console.log("Gemini TTS request failed",{status:null,error:message,colo:request.cf?.colo||null});return json({error:"Gemini TTS request failed: "+message},502)}
  let result={};try{result=await r.json()}catch{}
- if(!r.ok)return json({error:result.error?.message||"Google Gemini TTS gagal (HTTP "+r.status+"). Periksa API key, model, dan kuota Google AI Studio."},502);
+ if(!r.ok){const errorMessage=String(result.error?.message||"Google Gemini TTS gagal (HTTP "+r.status+"). Periksa API key, model, dan kuota Google AI Studio.");console.log("Gemini TTS request failed",{status:r.status,error:errorMessage,colo:request.cf?.colo||null});return json({error:errorMessage},502)}
  const parts=result.candidates?.[0]?.content?.parts||[];
  const audio=parts.find(p=>p.inlineData?.data)?.inlineData;
- if(!audio?.data)return json({error:"Gemini tidak mengembalikan data audio. Periksa dukungan model dan kuota API."},502);
+ if(!audio?.data){const errorMessage="Gemini tidak mengembalikan data audio. Periksa dukungan model dan kuota API.";console.log("Gemini TTS response missing audio",{status:r.status,error:errorMessage,colo:request.cf?.colo||null});return json({error:errorMessage},502)}
  const raw=Uint8Array.from(atob(audio.data),c=>c.charCodeAt(0));
  // Gemini TTS returns raw 24 kHz, 16-bit, mono PCM. Wrap it in a WAV header for browser playback.
  const sampleRate=24000,channels=1,bits=16,blockAlign=channels*bits/8;
