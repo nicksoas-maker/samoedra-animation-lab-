@@ -55,7 +55,8 @@ if(action==="app-agent"){
  if(voiceNegative){
   return json({ok:true,action:"chat",reply:"Baik, Voice Over tidak dibuat. Saya lanjutkan tugas lainnya."});
  }
- const audioFix=/\baudio(?:nya)?\s+(?:(?:agar|supaya|jadi)\s+)?(?:lebih\s+)?(?:jelas|jernih|bersih|keras|pelan)\b/i.test(commandHead);
+ const hasScript=/(?:naskah|teks|script)(?:\s+(?:ini|berikut))?\s*[:：]|[:：]\s*\S{3,}/i.test(message);
+ const audioFix=!hasScript&&/\bperjelas\s+(?:audio|suara)|\b(?:audio|suara)(?:-?nya)\b.{0,30}\b(?:lebih|jelas|jernih|bersih|keras|pelan)\b|\b(?:audio|suara)\s+(?:(?:agar|supaya|jadi)\s+)?lebih\s+(?:jelas|jernih|bersih|keras|pelan)\b/i.test(commandHead);
  const voiceIntent=!videoEditIntent&&!audioFix&&(/voice[\s-]?over|buat\s+audio|jadikan\s+audio|ubah\s+(?:naskah|teks).*suara|bacakan|narasikan|buatkan?\s+narasi\s+suara/i.test(message));
  if(voiceIntent){
   const label=message.match(/(?:naskah(?:\s+(?:ini|berikut))?|teks(?:\s+(?:ini|berikut))?|script)\s*[:：]\s*/i);
