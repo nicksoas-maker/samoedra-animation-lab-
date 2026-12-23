@@ -93,6 +93,11 @@ form button:hover{filter:brightness(1.08);transform:translateY(-1px)}
 footer{padding:2px 5px;color:#667793;font-size:10px;letter-spacing:.2px}
 footer a{color:#9d9aff;text-decoration:none}
 .agent-panel{flex-shrink:0;border:1px solid var(--line);border-radius:16px;background:rgba(15,24,42,.88);padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.voice-panel{flex-shrink:0;max-height:min(34dvh,250px);overflow:auto;border:1px solid var(--line);border-radius:16px;background:rgba(15,24,42,.9);padding:10px 12px;scrollbar-width:thin}
+.voice-panel summary{list-style:none;display:flex;align-items:center;min-height:24px;font-weight:700}
+.voice-panel summary::-webkit-details-marker{display:none}
+.voice-panel[open] summary{padding-bottom:8px;border-bottom:1px solid var(--line)}
+@media(max-width:520px){.voice-panel{max-height:min(38dvh,260px);padding:9px 10px}.voice-panel textarea{min-height:64px!important}}
 .agent-panel summary{list-style:none;display:flex;align-items:center;gap:9px;color:#cbd6ed;font-size:12px}
 .agent-panel summary::-webkit-details-marker{display:none}
 .agent-panel summary:after{content:"＋";margin-left:auto;color:#9d9aff;font-size:17px}
@@ -142,7 +147,7 @@ footer a{color:#9d9aff;text-decoration:none}
  <div id="agent-status" class="agent-note" role="status">Belum ada tugas yang dijalankan.</div>
  <div id="agent-output" class="agent-output" aria-live="polite"></div>
 </details>
-<details id="voice-panel" style="display:none" aria-hidden="true"><summary style="cursor:pointer;font-size:12px;color:#aebbd0">Voice Over · fitur media opsional</summary><div style="display:grid;gap:7px;padding-top:8px">
+<details id="voice-panel" class="voice-panel"><summary style="cursor:pointer;font-size:12px;color:#aebbd0">Voice Over · fitur media opsional</summary><div style="display:grid;gap:7px;padding-top:8px">
  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong style="font-size:14px">SAMOEDRA NATURAL VOICE</strong><span style="font-size:10px;color:#9eacc4">Target aksen Klaten</span></div>
  <textarea id="voice-text" rows="2" placeholder="Naskah voice over..." style="width:100%;min-height:76px;resize:vertical;background:#0b1525;color:#eef3ff;border:1px solid #405675;border-radius:10px;padding:10px;font:inherit"></textarea>
  <select id="voice-speaker" aria-label="Karakter suara" style="background:#18263a;color:#eef3ff;border:1px solid #405675;border-radius:10px;padding:10px;font:inherit"><option value="Kore">Perempuan · Kore</option><option value="Aoede">Perempuan · Aoede</option><option value="Leda">Perempuan · Leda</option><option value="Zephyr">Perempuan · Zephyr</option><option value="Puck">Laki-laki · Puck</option><option value="Charon">Laki-laki · Charon</option><option value="Fenrir">Laki-laki · Fenrir</option><option value="Orus">Laki-laki · Orus</option></select>
