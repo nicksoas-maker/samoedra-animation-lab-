@@ -49,11 +49,12 @@ if(action==="app-agent"){
  const message=String(input.message||"").trim().slice(0,5000);if(!message)return json({error:"Perintah masih kosong."},400);
  // Voice Over adalah skill tersembunyi. Isi naskah tidak boleh dianggap sebagai instruksi pembatalan.
  const commandHead=message.split(/\n|(?:naskah|teks|script)\s*[:：]/i)[0].slice(0,180);
+ const videoEditIntent=/\b(edit(?:ing)?|sunting|potongan|timeline|subtitle|srt)\b/i.test(commandHead)&&/\b(video|klip|footage|shorts|reels)\b/i.test(commandHead);
  const voiceNegative=/^\s*(?:(?:tolong\s+)?(?:jangan|tidak|tak|stop|berhenti|batalkan|nonaktifkan|matikan|sembunyikan|hide|disable|don't|dont|do not)\b.{0,100}\b(?:voice[\s-]?over|audio|narasi suara|suara)\b|(?:voice[\s-]?over|audio|narasi suara)\b.{0,80}\b(?:jangan|tidak|tak|stop|berhenti|batalkan|nonaktifkan|matikan|sembunyikan|hide|disable)\b)/i.test(commandHead);
  if(voiceNegative){
   return json({ok:true,action:"chat",reply:"Baik, Voice Over tidak dibuat. Saya lanjutkan tugas lainnya."});
  }
- const voiceIntent=/voice[\s-]?over|buat\s+audio|jadikan\s+audio|ubah\s+(?:naskah|teks).*suara|bacakan|narasikan|buatkan?\s+narasi\s+suara/i.test(message);
+ const voiceIntent=!videoEditIntent&&(/voice[\s-]?over|buat\s+audio|jadikan\s+audio|ubah\s+(?:naskah|teks).*suara|bacakan|narasikan|buatkan?\s+narasi\s+suara/i.test(message));
  if(voiceIntent){
   const label=message.match(/(?:naskah(?:\s+(?:ini|berikut))?|teks(?:\s+(?:ini|berikut))?|script)\s*[:：]\s*/i);
   let script=label?message.slice(label.index+label[0].length).trim():"";
@@ -67,9 +68,9 @@ if(action==="app-agent"){
   return json({ok:true,action:"generate_voice",text:script,voice_name:male?"Puck":"Kore",style,provider:"SAMOEDRA AI Core",execution:"internal-skill"});
  }
  const imageNegative=/(?:\b(?:jangan|tidak|tak|stop|batalkan|nonaktifkan|matikan|don't|dont|do not)\b.{0,55}\b(?:gambar|image|ilustrasi|foto|thumbnail|poster|cover)\b|\b(?:gambar|image|ilustrasi|foto|thumbnail|poster|cover)\b.{0,40}\b(?:jangan|tidak|tak|stop|batalkan|nonaktifkan|matikan)\b)/i.test(message);
- const imageIntent=!imageNegative&&(/\b(?:buat(?:kan)?|bikin(?:kan)?|hasilkan|generate|ciptakan|create|draw|ilustrasikan)\b.{0,90}\b(?:gambar|image|ilustrasi|foto|thumbnail|poster|cover|wallpaper)\b|\b(?:gambar|image|ilustrasi|foto|thumbnail|poster|cover|wallpaper)\b.{0,90}\b(?:buat(?:kan)?|bikin(?:kan)?|hasilkan|generate|ciptakan|create|draw)\b|^\s*(?:gambar|image)\s+/i.test(message));
+ const imageIntent=!videoEditIntent&&!imageNegative&&(/\b(?:buat(?:kan)?|bikin(?:kan)?|hasilkan|generate|ciptakan|create|draw|ilustrasikan)\b.{0,90}\b(?:gambar|image|ilustrasi|foto|thumbnail|poster|cover|wallpaper)\b|\b(?:gambar|image|ilustrasi|foto|thumbnail|poster|cover|wallpaper)\b.{0,90}\b(?:buat(?:kan)?|bikin(?:kan)?|hasilkan|generate|ciptakan|create|draw)\b|^\s*(?:gambar|image)\s+/i.test(message));
  if(imageIntent)return json({ok:true,action:"generate_image",prompt:message,aspect_ratio:/\b(16:9|landscape|horizontal)\b/i.test(message)?"16:9":/\b(1:1|square|persegi)\b/i.test(message)?"1:1":"9:16"});
- const animationIntent=/animasi\s*2d|buat(?:kan)?\s+animasi|animasikan|buat\s+adegan\s+bergerak|ubah\s+cerita.*animasi/i.test(message);
+ const animationIntent=!videoEditIntent&&/animasi\s*2d|buat(?:kan)?\s+animasi|animasikan|buat\s+adegan\s+bergerak|ubah\s+cerita.*animasi/i.test(message);
  if(animationIntent){
   if(!env.AI)return json({error:"Workers AI belum aktif pada Cloudflare Worker."},503);
   const system="Kamu adalah sutradara dan animator 2D profesional untuk SAMOEDRA. Ubah cerita pengguna menjadi JSON valid saja dengan bentuk {scenes:[{text,action,objects,background,duration,direction}]}. Buat 1-6 adegan runtut yang benar-benar dapat digambar dan dianimasikan. Gaya wajib animasi 2D: siluet jelas, garis rapi, bentuk sederhana ekspresif, warna konsisten, latar berlapis; jangan arahkan ke 3D atau fotorealisme. Setiap adegan harus memiliki satu aksi utama yang terlihat, pose awal, gerakan inti, dan pose akhir; jelaskan ekspresi wajah, arah pandang, gerak kepala/tangan/kaki, serta gerak sekunder pakaian/rambut/objek jika relevan. Jaga kontinuitas posisi, arah gerak, kostum, warna, dan identitas karakter antarscene. Jika tokohnya Bagong, kunci desain: sangat pendek dan sangat gemuk, badan bulat, perut besar menonjol, pipi tembam, hidung besar, rambut kuncung khas, busana batik dan aksesori konsisten; jangan beri lipstik dan jangan ubah desain. Ubah hanya pose, ekspresi, dan gerakan. action wajib salah satu walk,run,jump,sit,look,wave,talk,crawl,swim,climb,dodge,fall,fly,idle. objects hanya tree,snake,mountain,rock,house,cloud,water,sun,bird,flower,car,fence,bridge,tent. background hanya field,nature,night. direction right atau left. text berupa deskripsi visual konkret singkat dalam Bahasa Indonesia, tanpa teks, subtitle, label, atau tulisan di gambar. duration 3-7 detik. Ikuti persis schema tersebut dan jangan menambah properti JSON lain.";
