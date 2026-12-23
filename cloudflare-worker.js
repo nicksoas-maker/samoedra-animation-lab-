@@ -49,7 +49,8 @@ if(action==="app-agent"){
  const message=String(input.message||"").trim().slice(0,5000);if(!message)return json({error:"Perintah masih kosong."},400);
  // Voice Over adalah skill tersembunyi. Isi naskah tidak boleh dianggap sebagai instruksi pembatalan.
  const commandHead=message.split(/\n|(?:naskah|teks|script)\s*[:：]/i)[0].slice(0,180);
- const videoEditIntent=/\b(edit(?:ing)?|sunting|potongan|timeline|subtitle|srt)\b/i.test(commandHead)&&/\b(video|klip|footage|shorts|reels)\b/i.test(commandHead);
+ const directMake=/^\s*(?:(?:tolong|coba)\s+)?(?:buat(?:kan)?|bikin(?:kan)?|hasilkan|generate|create)\s+(?:(?:sebuah|satu)\s+)?(?:voice[\s-]?over|gambar|image|ilustrasi|thumbnail|poster|cover|animasi)\b/i.test(commandHead);
+ const videoEditIntent=!directMake&&/\b(?:edit(?:kan|ing|an)?|sunting(?:kan)?|potong(?:kan)?|potongan|timeline|subtitle|srt)\b/i.test(commandHead)&&/\b(?:video|klip|footage|shorts|reels)(?:ku|mu|nya)?\b/i.test(commandHead);
  const voiceNegative=/^\s*(?:(?:tolong\s+)?(?:jangan|tidak|tak|stop|berhenti|batalkan|nonaktifkan|matikan|sembunyikan|hide|disable|don't|dont|do not)\b.{0,100}\b(?:voice[\s-]?over|audio|narasi suara|suara)\b|(?:voice[\s-]?over|audio|narasi suara)\b.{0,80}\b(?:jangan|tidak|tak|stop|berhenti|batalkan|nonaktifkan|matikan|sembunyikan|hide|disable)\b)/i.test(commandHead);
  if(voiceNegative){
   return json({ok:true,action:"chat",reply:"Baik, Voice Over tidak dibuat. Saya lanjutkan tugas lainnya."});
