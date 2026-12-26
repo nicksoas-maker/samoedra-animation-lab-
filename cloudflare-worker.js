@@ -44,6 +44,49 @@ async function openai(env,prompt,temp=.7){
  return parseJson(out);
 }
 export default{async fetch(request,env){if(request.method==="OPTIONS")return new Response(null,{headers:cors});if(request.method!=="POST")return json({error:"Gunakan metode POST."},405);try{const input=await request.json(),action=input.action||"generate-story";
+if(action==="generate-image"){
+ const prompt=String(input.prompt||"").trim().slice(0,4000);
+ if(!prompt)return json({error:"Prompt gambar masih kosong."},400);
+ const space=String(env.HF_IMAGE_SPACE||"").trim();
+ const token=String(env.HF_TOKEN||"").trim();
+ if(!space||!token)return json({error:"Integrasi Hugging Face belum dikonfigurasi. Atur HF_IMAGE_SPACE dan secret HF_TOKEN di Cloudflare Worker."},503);
+ if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(space))return json({error:"HF_IMAGE_SPACE harus berformat username/nama-space."},500);
+ const ratio=String(input.aspect_ratio||"9:16");
+ const allowedRatios=new Set(["9:16","16:9","1:1"]);
+ const safeRatio=allowedRatios.has(ratio)?ratio:"9:16";
+ const origin="https://"+space.replace("/","-")+".hf.space";
+ const headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"};
+ const start=await fetch(origin+"/gradio_api/call/generate",{method:"POST",headers,body:JSON.stringify({data:[prompt,safeRatio] }),signal:AbortSignal.timeout(30000)});
+ const startData=await start.json().catch(()=>({}));
+ if(!start.ok||!startData.event_id)return json({error:"Hugging Face tidak menerima tugas gambar (HTTP "+start.status+"). Periksa Space, token, dan kuota ZeroGPU.",details:String(startData.error||"") .slice(0,300)},502);
+ const poll=await fetch(origin+"/gradio_api/call/generate/"+encodeURIComponent(startData.event_id),{headers:{"Authorization":"Bearer "+token},signal:AbortSignal.timeout(180000)});
+ if(!poll.ok)return json({error:"Gagal mengambil hasil dari Hugging Face (HTTP "+poll.status+")."},502);
+ const stream=await poll.text();
+ const dataLines=stream.split(/\r?\n/).filter(line=>line.startsWith("data:")).map(line=>line.slice(5).trim()).filter(Boolean);
+ let completed=null,lastError="";
+ for(const line of dataLines){
+  try{
+   const event=JSON.parse(line);
+   if(event.msg==="process_completed")completed=event.output?.data?.[0]??null;
+   if(event.msg==="error")lastError=String(event.message||"Proses gambar gagal.");
+  }catch{}
+ }
+ if(lastError)return json({error:"Hugging Face gagal membuat gambar: "+lastError.slice(0,300)},502);
+ if(!completed)return json({error:"Hugging Face belum mengembalikan hasil gambar. Coba lagi setelah Space siap."},502);
+ let imageUrl=typeof completed==="string"?completed:(completed.url||completed.path||"");
+ if(!imageUrl)return json({error:"Hasil Hugging Face tidak berisi URL gambar yang dapat dibaca."},502);
+ if(imageUrl.startsWith("/"))imageUrl=origin+"/gradio_api/file="+encodeURIComponent(imageUrl);
+ const imageResponse=await fetch(imageUrl,{headers:{"Authorization":"Bearer "+token},signal:AbortSignal.timeout(60000)});
+ if(!imageResponse.ok)return json({error:"Gambar berhasil dibuat tetapi gagal diunduh dari Space (HTTP "+imageResponse.status+")."},502);
+ const imageBuffer=await imageResponse.arrayBuffer();
+ if(imageBuffer.byteLength>12*1024*1024)return json({error:"File gambar melebihi batas 12 MB."},413);
+ const bytes=new Uint8Array(imageBuffer);let binary="";
+ for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
+ const imageBase64=btoa(binary);
+ const mime=(imageResponse.headers.get("Content-Type")||completed.mime_type||"image/png").split(";")[0];
+ return json({ok:true,image_base64:imageBase64,mime_type:mime,model:"black-forest-labs/FLUX.1-schnell",provider:"Hugging Face ZeroGPU",aspect_ratio:safeRatio});
+}
+
 
 if(action==="app-agent"){
  const message=String(input.message||"").trim().slice(0,5000);if(!message)return json({error:"Perintah masih kosong."},400);
