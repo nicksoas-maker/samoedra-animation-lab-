@@ -1,0 +1,26 @@
+name: Validate YouTube Agent integration
+
+on:
+  pull_request:
+    paths:
+      - "cloudflare-worker.js"
+      - "agent/skills/youtube-agent/**"
+      - ".github/workflows/youtube-agent-check.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Check Worker JavaScript syntax
+        run: node --check cloudflare-worker.js
+      - name: Compile Python helper scripts
+        run: python -m compileall -q agent/skills/youtube-agent/skills
+      - name: Validate hook formula JSON
+        run: python -m json.tool agent/skills/youtube-agent/skills/yt-script/hooks.json > /dev/null
