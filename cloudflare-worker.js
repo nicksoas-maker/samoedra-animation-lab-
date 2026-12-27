@@ -484,3 +484,4 @@ if(action==="agent-propose"||action==="agent-apply"){
  return json({commit_sha:result.commit?.sha||"tersimpan",path});
 }
 return json({error:"Aksi tidak dikenal."},400)}catch(e){return json({error:e.message||"Terjadi kesalahan layanan AI."},502)}}};
+// Build retry trigger: no runtime behavior changed.
